@@ -63,7 +63,20 @@ export function T({
 
 /* ---------------------------------------------------------------- buttons */
 
-type Variant = 'primary' | 'secondary' | 'tertiary' | 'paw';
+/**
+ * primary   orange, black text: the one main action on a screen
+ * secondary pale orange with an orange edge: the other choices
+ * rusty     pale orange, a sparkle in an orange dot: ask Rusty for ideas
+ *           (his help looks like his, not like every other button)
+ * tertiary  black text only: small extras
+ * danger    red text only: delete, start over
+ * destructive soft red with a red edge: a Delete that sits beside other buttons
+ * dark      black, white text: the main action on an orange card
+ * light     white, black text: the other choice on an orange card
+ * Disabled buttons turn grey (not a paler orange, which read as "another
+ * kind of button" rather than "not yet").
+ */
+type Variant = 'primary' | 'secondary' | 'rusty' | 'tertiary' | 'danger' | 'destructive' | 'paw' | 'dark' | 'light';
 
 export function Button({
   children,
@@ -88,8 +101,9 @@ export function Button({
   style?: StyleProp<ViewStyle>;
   accessibilityLabel?: string;
 }) {
-  const filled = variant === 'primary' || variant === 'paw';
-  const fg = filled ? colors.white : colors.actionText;
+  const textOnly = variant === 'tertiary' || variant === 'danger';
+  const off = !!disabled && !textOnly;
+  const fg = off ? colors.disabledText : variant === 'dark' ? colors.white : variant === 'danger' || variant === 'destructive' ? colors.danger : colors.ink;
   return (
     <Pressable
       accessibilityRole="button"
@@ -104,15 +118,16 @@ export function Button({
         s.button,
         small && s.buttonSmall,
         full && { alignSelf: 'stretch' },
-        variant === 'primary' && { backgroundColor: pressed ? '#E4672F' : colors.action },
-        variant === 'paw' && { backgroundColor: pressed ? '#E4672F' : colors.action },
-        variant === 'secondary' && {
-          backgroundColor: pressed ? colors.muted : colors.card,
-          borderWidth: 1.5,
-          borderColor: colors.actionText,
-        },
-        variant === 'tertiary' && { backgroundColor: pressed ? colors.muted : 'transparent' },
-        disabled && { opacity: 0.45 },
+        variant === 'primary' && { backgroundColor: pressed ? colors.actionPressed : colors.action },
+        variant === 'paw' && { backgroundColor: pressed ? colors.actionPressed : colors.action },
+        variant === 'secondary' && [s.outlined, { backgroundColor: pressed ? colors.mutedPressed : colors.muted }],
+        variant === 'rusty' && [s.rusty, small && s.rustySmall, { backgroundColor: pressed ? colors.mutedPressed : colors.muted }],
+        variant === 'destructive' && [s.outlined, { borderColor: colors.danger, backgroundColor: pressed ? '#F7D3CC' : '#FBE6E1' }],
+        variant === 'dark' && { backgroundColor: pressed ? '#3A322D' : colors.ink },
+        variant === 'light' && { backgroundColor: pressed ? '#F4F0EA' : colors.card },
+        textOnly && { backgroundColor: pressed ? colors.muted : 'transparent' },
+        off && { backgroundColor: colors.disabled, borderColor: colors.disabled },
+        disabled && textOnly && { opacity: 0.45 },
         style,
       ]}
     >
@@ -121,8 +136,14 @@ export function Button({
       ) : (
         <>
           {variant === 'paw' && <Icon name="paw" size={20} color={fg} />}
-          {icon && <Icon name={icon} size={20} color={fg} />}
-          <Text style={[type.headline, { color: fg }, small && { fontSize: 15 }]}>{children}</Text>
+          {variant === 'rusty' ? (
+            <View style={[s.rustyDot, small && s.rustyDotSmall]}>
+              <Icon name={icon ?? 'sparkle'} size={small ? 13 : 16} color={colors.ink} />
+            </View>
+          ) : (
+            icon && <Icon name={icon} size={20} color={fg} />
+          )}
+          <Text style={[type.headline, { color: fg, fontFamily: fonts.bodyExtra, fontSize: 18, lineHeight: 23 }, small && { fontSize: 16, lineHeight: 21 }, small && variant === 'rusty' && { fontSize: 15, lineHeight: 19, fontFamily: fonts.bodyBold }]}>{children}</Text>
         </>
       )}
     </Pressable>
@@ -167,15 +188,15 @@ export function Chip({
       style={({ pressed }) => [
         s.chip,
         selected && { backgroundColor: colors.action, borderColor: colors.action },
-        hint && !selected && { borderColor: colors.action, borderWidth: 2 },
-        custom && !selected && { borderStyle: 'dashed', borderColor: colors.actionText, backgroundColor: colors.whiteSoft },
-        pressed && !selected && { backgroundColor: colors.bubbleRusty },
+        hint && !selected && { borderColor: colors.action, backgroundColor: colors.muted },
+        custom && !selected && { borderStyle: 'dashed' },
+        pressed && !selected && { backgroundColor: colors.muted },
         style,
       ]}
     >
       {image ? <Image source={image} style={{ width: 26, height: 26 }} contentFit="contain" /> : null}
-      {icon || custom ? <Icon name={icon ?? 'pencil'} size={16} color={selected ? colors.white : colors.actionText} /> : null}
-      <Text numberOfLines={2} style={[textBase, type.label, { fontSize: 15 }, custom && { color: colors.actionText }, selected && { color: colors.white }]}>
+      {icon || custom ? <Icon name={icon ?? 'pencil'} size={16} color={colors.ink} /> : null}
+      <Text numberOfLines={2} style={[textBase, type.label, { fontSize: 15, fontFamily: fonts.bodyBold }]}>
         {children}
       </Text>
     </Pressable>
@@ -212,8 +233,8 @@ export function OptionRow({
       }}
       style={({ pressed }) => [
         s.option,
-        selected && { borderColor: colors.action, backgroundColor: '#FFF4EC' },
-        pressed && { backgroundColor: colors.muted },
+        selected && { borderColor: colors.outline },
+        pressed && { backgroundColor: colors.peachSoft },
       ]}
     >
       {radio && (
@@ -252,7 +273,7 @@ export function Card({
           tap();
           onPress();
         }}
-        style={({ pressed }) => [s.card, pressed && { transform: [{ scale: 0.99 }], backgroundColor: '#FFFCF8' }, style]}
+        style={({ pressed }) => [s.card, pressed && { transform: [{ scale: 0.99 }], backgroundColor: colors.peachSoft }, style]}
       >
         {children}
       </Pressable>
@@ -304,7 +325,7 @@ export function ProgressDots({
             borderRadius: size,
             backgroundColor: i < done ? colors.action : 'transparent',
             borderWidth: 1.5,
-            borderColor: i < done ? colors.action : i === done && current ? colors.action : '#E8CDB3',
+            borderColor: i < done ? colors.action : i === done && current ? colors.action : colors.checkLine,
           }}
         />
       ))}
@@ -342,7 +363,7 @@ export function ProgressBar({
       accessibilityLabel={label ? `${label} done` : `${done} of ${total} done`}
       accessibilityValue={{ min: 0, max: Math.max(total, 1), now: done }}
     >
-      <View style={{ flex: 1, height, borderRadius: height, backgroundColor: '#F3E2CE', overflow: 'hidden' }}>
+      <View style={{ flex: 1, height, borderRadius: height, backgroundColor: colors.track, overflow: 'hidden' }}>
         <View style={{ width: `${pct * 100}%`, height, borderRadius: height, backgroundColor: complete ? colors.done : color }} />
       </View>
       {label ? (
@@ -390,7 +411,9 @@ export function NavBar({
   const back = onBack ?? (() => (router.canGoBack() ? router.back() : router.replace('/')));
   return (
     <View style={s.nav}>
-      <View style={{ flex: 1, alignItems: 'flex-start' }}>
+      {/* The two sides share what the title leaves (equal, so the title stays
+          centered); a fixed flex ratio cut "Hobbies" down to "Hobb…". */}
+      <View style={s.navSide}>
         {backLabel !== undefined || close ? (
           <Pressable
             accessibilityRole="button"
@@ -399,20 +422,18 @@ export function NavBar({
             hitSlop={10}
             style={({ pressed }) => [s.back, { maxWidth: '100%' }, pressed && { opacity: 0.6 }]}
           >
-            <Icon name={close ? 'close' : 'back'} color={colors.actionText} />
-            {!close && backLabel ? <T v="headline" color={colors.actionText} numberOfLines={1}>{backLabel}</T> : null}
+            <Icon name={close ? 'close' : 'back'} color={colors.ink} />
+            {!close && backLabel ? <T v="headline" numberOfLines={1}>{backLabel}</T> : null}
           </Pressable>
         ) : null}
       </View>
       {title ? (
         // up to two lines: a page's title is often a name (never cut a name short)
-        <T v="headline" numberOfLines={2} style={{ flex: 2, textAlign: 'center', paddingHorizontal: space.xs }} accessibilityRole="header">
+        <T v="headline" numberOfLines={2} style={{ flexShrink: 1, maxWidth: '56%', textAlign: 'center', paddingHorizontal: space.xs }} accessibilityRole="header">
           {title}
         </T>
-      ) : (
-        <View style={{ flex: 2 }} />
-      )}
-      <View style={{ flex: 1, alignItems: 'flex-end' }}>{right}</View>
+      ) : null}
+      <View style={[s.navSide, { alignItems: 'flex-end' }]}>{right}</View>
     </View>
   );
 }
@@ -483,11 +504,27 @@ export function RustyAvatar({ pose = 'idle', size = 44, style }: { pose?: PoseIm
 }
 
 /** Rusty's chat bubble (peach, left) or yours (blue, right). */
-export function Bubble({ from, children, avatar = true }: { from: 'rusty' | 'user'; children: ReactNode; avatar?: boolean }) {
+export function Bubble({
+  from,
+  children,
+  avatar = true,
+  fit,
+}: {
+  from: 'rusty' | 'user';
+  children: ReactNode;
+  avatar?: boolean;
+  /**
+   * Inside a wrapper that sizes itself to the bubble (e.g. a "tap to change"
+   * button): the wrapper sets the width limit instead. A percentage limit
+   * there is a percentage of the bubble itself, which wrapped "dance" onto
+   * two lines.
+   */
+  fit?: boolean;
+}) {
   if (from === 'user') {
     return (
-      <View style={[s.bubble, s.userBubble]}>
-        <T>{children}</T>
+      <View style={[s.bubble, s.userBubble, fit && { maxWidth: '100%' }]}>
+        <T color={colors.white}>{children}</T>
       </View>
     );
   }
@@ -562,7 +599,13 @@ const s = StyleSheet.create({
     justifyContent: 'center',
     gap: space.sm,
   },
-  buttonSmall: { minHeight: 40, paddingHorizontal: space.lg },
+  buttonSmall: { minHeight: 44, paddingHorizontal: space.lg },
+  outlined: { borderWidth: 1.5, borderColor: colors.outline },
+  rusty: { alignSelf: 'center', paddingLeft: space.sm, paddingRight: space.lg, minHeight: 44 },
+  // a small "ideas" pill: a hint, not a main action
+  rustySmall: { minHeight: 36, paddingLeft: 6, paddingRight: space.md, gap: 6 },
+  rustyDotSmall: { width: 24, height: 24, borderRadius: 12 },
+  rustyDot: { width: 30, height: 30, borderRadius: 15, backgroundColor: colors.action, alignItems: 'center', justifyContent: 'center' },
   chip: {
     maxWidth: '100%',
     minHeight: touch,
@@ -571,7 +614,7 @@ const s = StyleSheet.create({
     borderRadius: radius.pill,
     backgroundColor: colors.card,
     borderWidth: 1.5,
-    borderColor: colors.border,
+    borderColor: colors.outline,
     flexDirection: 'row',
     alignItems: 'center',
     gap: space.sm,
@@ -580,39 +623,39 @@ const s = StyleSheet.create({
     minHeight: 60,
     borderRadius: radius.input,
     backgroundColor: colors.card,
-    borderWidth: 1.5,
-    borderColor: colors.border,
+    borderWidth: 2,
+    borderColor: colors.card,
     paddingHorizontal: space.lg,
     paddingVertical: space.md,
     flexDirection: 'row',
     alignItems: 'center',
     gap: space.md,
   },
-  radio: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: '#D9C2A7', alignItems: 'center', justifyContent: 'center' },
+  radio: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: colors.checkLine, alignItems: 'center', justifyContent: 'center' },
   radioDot: { width: 11, height: 11, borderRadius: 6, backgroundColor: colors.action },
+  // flat: the white block on the cream page is the edge (no outline)
   card: {
     backgroundColor: colors.card,
     borderRadius: radius.card,
     padding: space.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
     ...shadows.soft,
   },
   tag: { alignSelf: 'flex-start', paddingHorizontal: 8, paddingVertical: 2, borderRadius: radius.pill },
   input: {
     minHeight: 52,
     borderRadius: radius.input,
-    backgroundColor: colors.muted,
+    backgroundColor: colors.card,
     borderWidth: 1.5,
-    borderColor: colors.border,
+    borderColor: colors.field,
     paddingHorizontal: space.lg,
     fontFamily: fonts.body,
     fontSize: 17,
     color: colors.ink,
   },
   nav: { height: 52, flexDirection: 'row', alignItems: 'center', paddingHorizontal: space.md },
+  navSide: { flexGrow: 1, flexBasis: 0, minWidth: 0, alignItems: 'flex-start' },
   back: { flexDirection: 'row', alignItems: 'center', gap: 2, minHeight: touch, paddingRight: space.sm },
   bubble: { paddingHorizontal: 14, paddingVertical: space.md, borderRadius: 20, flexShrink: 1 },
-  rustyBubble: { backgroundColor: colors.bubbleRusty, borderBottomLeftRadius: 6 },
+  rustyBubble: { backgroundColor: colors.bubbleRusty, borderBottomLeftRadius: 6, ...shadows.soft },
   userBubble: { backgroundColor: colors.bubbleUser, alignSelf: 'flex-end', maxWidth: '88%', borderBottomRightRadius: 6 },
 });

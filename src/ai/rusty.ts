@@ -24,6 +24,7 @@ import { useWorld } from '@/world/world';
 import { knowledgeLines, preferredHour } from '@/rusty/knows';
 import { rustyNow } from '@/rusty/now';
 import { pick } from '@/rusty/personality';
+import { meowy, projectToday } from '@/rusty/project';
 
 const TIMEOUT_MS = 15_000;
 
@@ -69,6 +70,10 @@ export function buildContext(): string {
       `Outside: ${w.condition}, ${w.tempF ?? '?'}°F, ${w.phase}.`,
   );
   if (rustyNow.doing && Date.now() - rustyNow.at < 30 * 60_000) parts.push(`Right now you are: ${rustyNow.doing.replace(/^Rusty is /, '')}.`);
+  {
+    const today = projectToday(hobbiesOf(s).map((h) => h.icon));
+    parts.push(`Your own project today: ${today.project.name}. So far: ${today.doing}. (Mention it now and then, like a roommate would.)`);
+  }
   const hobbies = hobbiesOf(s);
   if (hobbies.length) {
     parts.push(
@@ -170,7 +175,9 @@ export async function chat(history: ChatMessage[], text: string, expect?: 'new_h
       remember: (res.remember ?? []).slice(0, 2),
     };
   }
-  return { log: null, todo: null, newHobby: '', ...offlineChat(text, expect), remember: offlineRemember(text), offline: true };
+  const off = offlineChat(text, expect);
+  // scripted Rusty is still a cat
+  return { log: null, todo: null, newHobby: '', ...off, reply: meowy(off.reply), remember: offlineRemember(text), offline: true };
 }
 
 /**
@@ -240,7 +247,7 @@ function offlineChat(text: string, expect?: 'new_hobby'): Partial<ChatReply> & P
     const step2 = hit && hit.n > 0 ? hit.o : undefined;
     return {
       intent: 'did_something',
-      reply: pick(['you did it! I’m writing it down right now.', 'look at you go. logged, with a little paw print.', 'that counts! I put it in your log.']),
+      reply: pick(['meow! you did it! I’m writing it down right now.', 'look at you go. logged, with a little paw print. *tail swish*', 'that counts! I put it in your log. very official.']),
       suggestion: null,
       quickReplies: [],
       log: { step: step2?.title ?? '', hobby: (step2?.hobbyId ? s.hobbies[step2.hobbyId]?.name : h?.name) ?? '', what: text.replace(/^i\s+(just\s+)?/i, '').slice(0, 60) },
@@ -255,9 +262,15 @@ function offlineChat(text: string, expect?: 'new_hobby'): Partial<ChatReply> & P
   // "how's your day?" / "what are you doing?"
   if (/how('?s| is| was) your day|what are you (doing|up to)|how are you|^(hi|hey|hello)\b/i.test(t)) {
     const doing = rustyNow.doing.replace(/^Rusty is /, '').replace(/\.$/, '');
+    const proj = projectToday(hobbies.map((h) => h.icon));
     return {
       intent: 'smalltalk',
-      reply: doing ? `I was ${doing}. very important work. how about you?` : pick(['I napped in the sunbeam, then I napped somewhere else. big day. how about you?', 'I found a crumb under the desk. that was the highlight. what about you?']),
+      reply:
+        Math.random() < 0.5
+          ? `${proj.says} how about you?`
+          : doing
+            ? `I was ${doing}. very important work. how about you?`
+            : pick(['I napped in the sunbeam, then I napped somewhere else. big day. how about you?', 'I found a crumb under the desk. that was the highlight. what about you?']),
       suggestion: null,
       quickReplies: [],
     };
@@ -276,7 +289,7 @@ function offlineChat(text: string, expect?: 'new_hobby'): Partial<ChatReply> & P
   if (/start|stuck|where|begin|procrast|motivat|can'?t|don'?t know/.test(t) && stale) {
     const tiny = firstTinyStep(stale, step ?? stale.name);
     return {
-      reply: `let’s make it tiny. just ${tiny.toLowerCase()}. 5 minutes?`,
+      reply: `*kneads the rug* okay, let’s make it tiny. just ${tiny.toLowerCase()}. 5 minutes? I’ll sit right next to you.`,
       suggestion: { type: 'focus', title: tiny, minutes: 5, hobbyId: stale.id },
       quickReplies: ['Maybe later', 'Something else'],
       intent: 'stuck',
@@ -321,6 +334,7 @@ function offlineChat(text: string, expect?: 'new_hobby'): Partial<ChatReply> & P
     reply: pick([
       'mm, I’m listening. want to talk it through, or should we pick one tiny thing to try?',
       'okay! tell me more. I’m a very good listener (I have big ears).',
+      'mrrp? say more. my ears are pointed right at you.',
     ]),
     suggestion: null,
     quickReplies: [],

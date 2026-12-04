@@ -1,8 +1,9 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Platform, Switch, View } from 'react-native';
+import { Alert, Platform, Pressable, StyleSheet, Switch, View } from 'react-native';
 
-import { Button, Card, Chip, ChipRow, Eyebrow, Field, NavBar, OptionRow, Row, Screen, T } from '@/components/ui';
+import { Icon, type IconName } from '@/components/Icon';
+import { Button, Card, CHEVRON, Chip, ChipRow, Eyebrow, Field, NavBar, OptionRow, Row, Screen, T, tap } from '@/components/ui';
 import { useArtStatus } from '@/ai/art';
 import { pingRusty } from '@/ai/rusty';
 import { useAiHealth } from '@/lib/health';
@@ -10,6 +11,7 @@ import { seedDemo } from '@/data/seed';
 import { patchProfile, resetLocal, showToast, useStore } from '@/data/store';
 import { wipeRemote } from '@/data/sync';
 import { askNotificationPermission } from '@/lib/notifications';
+import { askBrowserPermission } from '@/lib/reminders';
 import { authError, supabase } from '@/lib/supabase';
 import { colors, space } from '@/theme/tokens';
 import { rustyBus, type SpotKey } from '@/rusty/brain';
@@ -49,9 +51,14 @@ export default function Settings() {
         />
         <Toggle
           title="Gentle reminders"
-          meta="At the time you promise a step. Never 10pm–8am."
+          meta={
+            Platform.OS === 'web'
+              ? 'A note at the time you promise a step, here and (when this tab is in the background) from your browser. Never 10pm–8am. The bell on Home keeps them all.'
+              : 'A notification at the time you promise a step. Never 10pm–8am. The bell on Home keeps them all.'
+          }
           value={profile.settings.notifications}
-          onChange={async (v) => set('notifications', v ? await askNotificationPermission() : false)}
+          // in a browser, permission can be off and the in-app notes still work
+          onChange={async (v) => set('notifications', v ? (Platform.OS === 'web' ? (await askBrowserPermission(), true) : await askNotificationPermission()) : false)}
         />
         <Toggle
           title="Real weather in Rusty’s window"
@@ -136,24 +143,22 @@ export default function Settings() {
 
       <Card style={{ gap: space.sm }}>
         <Eyebrow>Help</Eyebrow>
-        <Button variant="secondary" icon="info" onPress={() => router.push('/help')}>
-          How Restie works
-        </Button>
-        <Button
-          variant="secondary"
-          onPress={() => {
-            router.dismissTo('/');
-            setTimeout(startTutorial, 500);
-          }}
-        >
-          Replay Rusty’s tour
-        </Button>
-        <Button variant="secondary" icon="chat" onPress={() => router.push('/report')}>
-          Something’s not right? Tell Rusty
-        </Button>
-        <Button
-          variant="secondary"
-          onPress={() =>
+        {/* a list, like iOS Settings (four stacked buttons read as four equally loud choices) */}
+        <View>
+          <LinkRow icon="info" label="How Restie works" onPress={() => router.push('/help')} />
+          <LinkRow
+            icon="paw"
+            label="Replay Rusty’s tour"
+            onPress={() => {
+              router.dismissTo('/');
+              setTimeout(startTutorial, 500);
+            }}
+          />
+          <LinkRow icon="chat" label="Report a problem" onPress={() => router.push('/report')} />
+          <LinkRow
+            icon="sparkle"
+            label="Load Sam’s demo"
+            onPress={() =>
             confirm('Load Sam’s demo?', 'This replaces everything with the demo data used in our usability tests.', async () => {
               await wipeRemote();
               seedDemo();
@@ -161,11 +166,10 @@ export default function Settings() {
               router.dismissTo('/');
             })
           }
-        >
-          Load Sam’s demo
-        </Button>
+          />
+        </View>
         <Button
-          variant="tertiary"
+          variant="danger"
           onPress={() =>
             confirm('Start over?', 'This erases your hobbies, steps and keepsakes on this device and in the cloud.', async () => {
               await wipeRemote();
@@ -224,11 +228,34 @@ function Toggle({ title, meta, value, onChange }: { title: string; meta: string;
       <Switch
         value={value}
         onValueChange={onChange}
-        trackColor={{ true: colors.action, false: colors.border }}
+        trackColor={{ true: colors.done, false: '#D6CABE' }}
         thumbColor={colors.white}
+        // web: the "on" knob defaulted to teal
+        {...({ activeThumbColor: colors.white } as object)}
         accessibilityLabel={title}
       />
     </Row>
+  );
+}
+
+function LinkRow({ icon, label, onPress }: { icon: IconName; label: string; onPress: () => void }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={() => {
+        tap();
+        onPress();
+      }}
+      style={({ pressed }) => [styles.link, pressed && { opacity: 0.6 }]}
+    >
+      <View style={styles.linkIcon}>
+        <Icon name={icon} size={18} color={colors.ink} />
+      </View>
+      <T v="headline" style={{ flex: 1 }}>
+        {label}
+      </T>
+      <Icon name="right" size={CHEVRON} color={colors.inkSoft} />
+    </Pressable>
   );
 }
 
@@ -284,3 +311,8 @@ function AiStatus() {
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  link: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 52, paddingVertical: space.sm, borderBottomWidth: 1, borderBottomColor: colors.border },
+  linkIcon: { width: 34, height: 34, borderRadius: 17, backgroundColor: colors.muted, alignItems: 'center', justifyContent: 'center' },
+});

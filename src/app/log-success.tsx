@@ -1,6 +1,9 @@
 /**
  * "Step done" — after logging (Log sheet, check-in "Did it", Rusty's menu).
  *
+ * First the celebration, on its own (Rusty jumps out, confetti); a tap shows
+ * the details below.
+ *
  * Shows exactly what changed: the step, the milestone it counts toward with
  * every step listed (this one highlighted) and "3 of 4 steps". If it was the
  * last step, Rusty asks whether the milestone is done (never automatic).
@@ -10,6 +13,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
+import { Celebration } from '@/components/Celebration';
 import { Icon } from '@/components/Icon';
 import { MilestoneReady } from '@/components/MilestoneReady';
 import { Button, Card, Eyebrow, Field, NavBar, ProgressBar, Row, RustyAvatar, Screen, T } from '@/components/ui';
@@ -17,6 +21,7 @@ import { ofCount } from '@/copy';
 import { reopenTask, updateTask } from '@/data/actions';
 import { milestoneCount, progressOf, stepsOf } from '@/data/selectors';
 import { showToast, useDerived, useStore } from '@/data/store';
+import { lines, pick } from '@/rusty/personality';
 import { colors, space } from '@/theme/tokens';
 
 export default function LogSuccess() {
@@ -32,6 +37,9 @@ export default function LogSuccess() {
   const [noteOpen, setNoteOpen] = useState(false);
   const isDone = task?.status === 'done';
   const milestoneDone = !!milestone?.doneAt;
+  // celebrate once, when you arrive with the step done
+  const [party, setParty] = useState(isDone);
+  const [line] = useState(() => pick(milestoneDone ? lines.cheerMilestone : lines.cheer));
   const ready = !!milestone && !milestoneDone && count.total > 0 && count.done === count.total;
 
   const home = () => router.dismissTo('/');
@@ -43,6 +51,17 @@ export default function LogSuccess() {
     if (router.canGoBack()) router.back();
     else home();
   };
+
+  if (party && task) {
+    return (
+      <Celebration
+        title={milestoneDone ? 'Milestone reached!' : 'Step done!'}
+        subtitle={task.title}
+        line={line}
+        onContinue={() => setParty(false)}
+      />
+    );
+  }
 
   return (
     <Screen
@@ -67,24 +86,19 @@ export default function LogSuccess() {
         </Row>
       }
     >
-      <View style={{ alignItems: 'center' }}>
-        {/* a still picture: the cheering puppet's jump leaves its box at this size */}
-        <RustyAvatar pose={isDone ? 'celebrate' : 'idle'} size={120} />
-        <Eyebrow>{name ? `Nice work, ${name}` : 'Nice work'}</Eyebrow>
-        <T v="display" center>
-          {!isDone ? 'Step reopened' : milestoneDone ? 'Milestone reached!' : 'Step done'}
-        </T>
-        {task && (
-          <T v="body" center color={colors.inkSoft}>
-            {task.title}
-          </T>
-        )}
-        {task && isDone && (
-          <Button variant="tertiary" small full={false} onPress={undo} accessibilityLabel="Undo, mark the step not done">
-            Not done after all? Undo
-          </Button>
-        )}
-      </View>
+      <Row gap={space.md} style={{ marginTop: space.sm }}>
+        <RustyAvatar pose={isDone ? 'celebrate' : 'idle'} size={64} />
+        <View style={{ flex: 1 }}>
+          <Eyebrow>{name ? `Nice work, ${name}` : 'Nice work'}</Eyebrow>
+          <T v="title1">{!isDone ? 'Step reopened' : milestoneDone ? 'Milestone reached!' : 'Step done'}</T>
+          {task && <T v="callout" color={colors.inkSoft}>{task.title}</T>}
+        </View>
+      </Row>
+      {task && isDone && (
+        <Button variant="tertiary" small full={false} style={{ alignSelf: 'flex-start' }} onPress={undo} accessibilityLabel="Undo, mark the step not done">
+          Not done after all? Undo
+        </Button>
+      )}
 
       {/* the milestone this step counts toward, with every step listed */}
       {milestone && (
@@ -104,7 +118,7 @@ export default function LogSuccess() {
                       height: 20,
                       borderRadius: 6,
                       borderWidth: 2,
-                      borderColor: done ? colors.done : '#D9C2A7',
+                      borderColor: done ? colors.done : colors.checkLine,
                       backgroundColor: done ? colors.done : 'transparent',
                       alignItems: 'center',
                       justifyContent: 'center',

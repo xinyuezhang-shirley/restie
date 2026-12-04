@@ -27,6 +27,8 @@ export function StepRow({
   onOpen,
   onCompleted,
   flat,
+  plain,
+  divider,
   number,
 }: {
   task: Task;
@@ -38,6 +40,10 @@ export function StepRow({
   onCompleted?: (r: CompleteResult) => void;
   /** no card background (inside a milestone card) */
   flat?: boolean;
+  /** a plain row inside a card's list (no card of its own: no boxes in boxes) */
+  plain?: boolean;
+  /** a hairline above it (every row of a list but the first) */
+  divider?: boolean;
   /** its number in the milestone (matches the chunk of the milestone's bar) */
   number?: number;
 }) {
@@ -49,12 +55,15 @@ export function StepRow({
   const meta = [
     showHobby && hobby ? hobby.name : null,
     showMilestone && milestone && !milestone.deletedAt ? milestone.title : null,
-    task.dueAt ? (task.kind === 'promise' ? plannedFor(task.dueAt, task.timed) : `Due ${whenLabel(task.dueAt).toLowerCase()}`) : task.kind === 'promise' ? 'No day yet' : 'Someday',
+    // inside a milestone, "No day yet" on every undated step is noise
+    task.dueAt ? (task.kind === 'promise' ? plannedFor(task.dueAt, task.timed) : `Due ${whenLabel(task.dueAt).toLowerCase()}`) : flat ? null : task.kind === 'promise' ? 'No day yet' : 'Someday',
     task.minutes ? `${task.minutes} min` : null,
     subs.total && !flat ? ofCount(subs, 'substep') : null,
   ]
     .filter(Boolean)
-    .join(' · ');
+    .join(' · ')
+    // in a list that's already "Paw promises", the paw on every row is noise
+    .replace(plain ? '🐾 ' : '\u0000', '');
 
   const toggle = () => {
     tap(done ? 'light' : 'success');
@@ -64,7 +73,7 @@ export function StepRow({
   const open = () => (onOpen ? onOpen(task) : router.push(`/step/${task.id}`));
 
   return (
-    <View style={[styles.row, flat && styles.flat, done && { opacity: 0.72 }]}>
+    <View style={[styles.row, (flat || plain) && styles.flat, plain && divider && styles.divider]}>
       <Pressable
         accessibilityRole="checkbox"
         accessibilityState={{ checked: done }}
@@ -92,16 +101,20 @@ export function StepRow({
                 </T>
               </View>
             )}
-            <T v="headline" style={[{ flex: 1 }, done ? { textDecorationLine: 'line-through' } : null]}>
+            {/* done: crossed off in grey (fading the whole row also faded its green check) */}
+            <T v="headline" color={done ? colors.inkSoft : undefined} style={[{ flex: 1 }, done ? { textDecorationLine: 'line-through' } : null]}>
               {task.title}
             </T>
           </View>
           {/* its substeps as little circles of progress */}
           {flat && !done && <SubstepDots subs={task.substeps ?? []} />}
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, flexWrap: 'wrap' }}>
-            <T v="caption">{done && task.doneAt ? doneLabel(task.doneAt) : meta}</T>
-            {task.priority === 'high' && !done ? <Tag color="#FFD9C7">Important</Tag> : null}
-          </View>
+          {/* a crossed-off step already says it's done: no "Done 6 days ago" under it in a milestone */}
+          {(done ? !flat && task.doneAt : !!meta || task.priority === 'high') ? (
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, flexWrap: 'wrap' }}>
+              {(done ? !!task.doneAt : !!meta) && <T v="caption">{done && task.doneAt ? doneLabel(task.doneAt) : meta}</T>}
+              {task.priority === 'high' && !done ? <Tag color={colors.peach}>Important</Tag> : null}
+            </View>
+          ) : null}
         </View>
         <Icon name="right" size={CHEVRON} color={colors.inkSoft} />
       </Pressable>
@@ -128,14 +141,15 @@ const styles = StyleSheet.create({
     paddingVertical: space.md,
     minHeight: 60,
   },
-  flat: { backgroundColor: 'transparent', borderWidth: 0, paddingHorizontal: 0, paddingVertical: space.sm, minHeight: 52 },
-  num: { minWidth: 22, height: 22, borderRadius: 11, paddingHorizontal: 5, alignItems: 'center', justifyContent: 'center', backgroundColor: '#FFE8D9', marginTop: 1 },
+  flat: { backgroundColor: 'transparent', borderWidth: 0, borderRadius: 0, paddingHorizontal: 0, paddingVertical: space.sm, minHeight: 52 },
+  divider: { borderTopWidth: 1, borderTopColor: colors.border },
+  num: { minWidth: 22, height: 22, borderRadius: 11, paddingHorizontal: 5, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.peach, marginTop: 1 },
   box: {
     width: 28,
     height: 28,
     borderRadius: 8,
     borderWidth: 2,
-    borderColor: '#D9C2A7',
+    borderColor: colors.checkLine,
     alignItems: 'center',
     justifyContent: 'center',
   },

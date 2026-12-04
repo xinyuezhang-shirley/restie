@@ -160,8 +160,8 @@ export default function StepSheet() {
             <IconButton
               name="plus"
               label="Add substep"
-              bg={colors.muted}
-              color={colors.actionText}
+              bg={colors.action}
+              color={colors.ink}
               onPress={() => {
                 addSubstep(task.id, newSub);
                 setNewSub('');
@@ -170,7 +170,7 @@ export default function StepSheet() {
           </Row>
           {ideas === null ? (
             subs.length === 0 && hobby ? (
-              <Button variant="tertiary" small icon="sparkle" onPress={breakDown}>
+              <Button variant="rusty" small full={false} onPress={breakDown}>
                 Break it down with Rusty
               </Button>
             ) : null
@@ -244,7 +244,7 @@ export default function StepSheet() {
             </Button>
           )}
           <Button
-            variant="tertiary"
+            variant="danger"
             small
             icon="trash"
             onPress={() => {
@@ -317,7 +317,9 @@ function PromiseCard({ task }: { task: Task }) {
   return (
     <View style={styles.promise}>
       <Row gap={space.sm} style={{ alignItems: 'flex-start' }}>
-        <Icon name="paw" size={22} color={colors.accent} />
+        <View style={styles.pawBadge}>
+          <Icon name="paw" size={18} color={colors.ink} />
+        </View>
         <View style={{ flex: 1, gap: space.xs }}>
           <T v="headline">{task.dueAt ? `Promised for ${whenLabel(task.dueAt, task.timed)}` : 'Promise to work on it'}</T>
           <T v="caption">
@@ -362,18 +364,20 @@ function PromiseCard({ task }: { task: Task }) {
 }
 
 const styles = StyleSheet.create({
-  promise: { gap: space.md, padding: space.lg, borderRadius: radius.card, backgroundColor: '#FFF4EA', borderWidth: 1, borderColor: '#F6DCC6' },
+  // a pale orange panel (no outline): the buttons inside carry the edges
+  promise: { gap: space.md, padding: space.lg, borderRadius: radius.card, backgroundColor: colors.muted },
+  pawBadge: { width: 34, height: 34, borderRadius: 17, backgroundColor: colors.action, alignItems: 'center', justifyContent: 'center' },
   title: {
     fontFamily: fonts.heading,
     fontSize: 22,
     lineHeight: 28,
     color: colors.ink,
-    backgroundColor: colors.muted,
+    backgroundColor: colors.card,
     borderRadius: radius.input,
     paddingHorizontal: space.md,
     paddingVertical: space.sm,
     borderWidth: 1.5,
-    borderColor: colors.border,
+    borderColor: colors.field,
   },
   doneBanner: {
     backgroundColor: colors.successSurface,
@@ -382,7 +386,7 @@ const styles = StyleSheet.create({
     gap: space.md,
   },
   doneDot: { width: 28, height: 28, borderRadius: 14, backgroundColor: colors.done, alignItems: 'center', justifyContent: 'center' },
-  subBox: { width: 24, height: 24, borderRadius: 7, borderWidth: 2, borderColor: '#D9C2A7', alignItems: 'center', justifyContent: 'center', marginHorizontal: 4 },
+  subBox: { width: 24, height: 24, borderRadius: 7, borderWidth: 2, borderColor: colors.checkLine, alignItems: 'center', justifyContent: 'center', marginHorizontal: 4 },
   subInput: {
     flex: 1,
     minWidth: 0,

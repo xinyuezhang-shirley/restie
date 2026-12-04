@@ -1,5 +1,5 @@
-import { Fredoka_500Medium, Fredoka_600SemiBold } from '@expo-google-fonts/fredoka';
-import { Nunito_400Regular, Nunito_600SemiBold, Nunito_700Bold, Nunito_800ExtraBold } from '@expo-google-fonts/nunito';
+import { Baloo2_700Bold, Baloo2_800ExtraBold } from '@expo-google-fonts/baloo-2';
+import { Outfit_400Regular, Outfit_500Medium, Outfit_600SemiBold, Outfit_700Bold } from '@expo-google-fonts/outfit';
 import { useFonts } from 'expo-font';
 import * as Notifications from 'expo-notifications';
 import { router, Stack } from 'expo-router';
@@ -10,25 +10,43 @@ import { Platform, StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { ReminderBanner } from '@/components/ReminderBanner';
 import { Toast } from '@/components/Toast';
 import { useStore } from '@/data/store';
 import { startSync } from '@/data/sync';
 import { colors } from '@/theme/tokens';
-import { TutorialOverlay } from '@/tutorial/tutorial';
+import { closeBanner, useReminderLoop } from '@/lib/reminders';
+import { TutorialOverlay, useTutorial } from '@/tutorial/tutorial';
 import { useWorldClock } from '@/world/world';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
+// Web: the browser's blue focus ring belongs to no palette. Fields get a
+// black outline when focused instead, and keyboard focus on buttons a black
+// ring (still visible, so the keyboard path stays usable).
+if (Platform.OS === 'web' && typeof document !== 'undefined' && !document.getElementById('restie-focus')) {
+  const el = document.createElement('style');
+  el.id = 'restie-focus';
+  el.textContent = `input:focus, textarea:focus { outline: none !important; border-color: ${colors.outline} !important; box-shadow: 0 0 0 1px ${colors.outline}; }
+[role="button"]:focus-visible, [role="tab"]:focus-visible, [role="checkbox"]:focus-visible, a:focus-visible { outline: 2.5px solid ${colors.ink} !important; outline-offset: 2px; }
+[role="button"]:focus:not(:focus-visible), [role="tab"]:focus:not(:focus-visible) { outline: none; }`;
+  document.head.appendChild(el);
+}
+
 const sheet = { presentation: 'transparentModal', animation: 'fade', contentStyle: { backgroundColor: 'transparent' } } as const;
+
+/** Banners only on Home (never over a celebration, a timer or a sheet), and never during the tour. */
+const tourRunning = () => useTutorial.getState().active || !useTutorial.getState().homeVisible;
 
 export default function RootLayout() {
   const [fontsLoaded] = useFonts({
-    Fredoka_500Medium,
-    Fredoka_600SemiBold,
-    Nunito_400Regular,
-    Nunito_600SemiBold,
-    Nunito_700Bold,
-    Nunito_800ExtraBold,
+    // headings: Baloo 2, round and bubbly; body: Outfit, clean and geometric
+    Baloo2_700Bold,
+    Baloo2_800ExtraBold,
+    Outfit_400Regular,
+    Outfit_500Medium,
+    Outfit_600SemiBold,
+    Outfit_700Bold,
   });
   const hydrated = useStore((s) => s.hydrated);
   const allowLocation = useStore((s) => s.profile.settings.location);
@@ -41,6 +59,11 @@ export default function RootLayout() {
     started.current = true;
     void startSync();
   }, [hydrated]);
+
+  // Rusty's reminders and news: a banner when one comes due (not during the tour)
+  useReminderLoop(hydrated, tourRunning);
+  // leaving Home tucks a banner away (it stays under the bell)
+  useEffect(() => useTutorial.subscribe((t, prev) => !t.homeVisible && prev.homeVisible && closeBanner()), []);
 
   useEffect(() => {
     if (fontsLoaded && hydrated) SplashScreen.hideAsync().catch(() => {});
@@ -76,10 +99,13 @@ export default function RootLayout() {
               <Stack.Screen name="focus/done" options={{ ...sheet, gestureEnabled: false }} />
               <Stack.Screen name="keepsake/[id]" options={sheet} />
               <Stack.Screen name="pin" options={sheet} />
+              <Stack.Screen name="frame" options={sheet} />
+              <Stack.Screen name="inbox" options={sheet} />
               <Stack.Screen name="camera" options={{ animation: 'slide_from_bottom' }} />
               <Stack.Screen name="focus/timer" options={{ gestureEnabled: false }} />
             </Stack>
             <Toast />
+            <ReminderBanner />
             <TutorialOverlay />
           </View>
         </View>
@@ -90,7 +116,7 @@ export default function RootLayout() {
 
 const styles = StyleSheet.create({
   // On a laptop the web build shows as a phone-width column (like the med-fi).
-  page: { flex: 1, backgroundColor: Platform.OS === 'web' ? '#E8DFD0' : colors.paper },
+  page: { flex: 1, backgroundColor: Platform.OS === 'web' ? '#EDE7DF' : colors.paper },
   phone: {
     flex: 1,
     width: '100%',

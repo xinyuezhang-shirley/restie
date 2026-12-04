@@ -168,9 +168,9 @@ export default function PromiseSheet() {
               ))}
             {ideas === null && (
               <Button
-                variant="tertiary"
+                variant="rusty"
                 small
-                icon="sparkle"
+                full={false}
                 onPress={async () => {
                   setIdeas('loading');
                   setIdeas(await suggestSteps(hobby, current?.title ?? hobby.goal ?? hobby.name));

@@ -1,18 +1,18 @@
 /**
- * One hobby, laid out as its path (heuristic eval: logging needed better
- * editing, clearer progress and undo).
+ * One hobby: what you're working on now, and only that, up front (round 2
+ * feedback: the page was a wall of text — every milestone, "2 of 2 steps"
+ * under each, numbers beside steps, "Done 6 days ago" under crossed-off ones).
  *
- *   Goal card ............ goal (editable) · "1 of 4 milestones" bar · Next step
+ *   Goal card ............ goal (editable) · "2 of 4 milestones" bar
  *   Rusty check-in ....... when a paw promise is due
- *   Path ................. milestones in order; each shows "2 of 4 steps".
- *     ✓ Tune the guitar                         (tap ○/✓ to mark done / undo)
- *     ● Learn verse 3     ▓▓▓░ 2 of 4 steps     ← current, open by default
- *         [✓] Learn the chord shapes            ← tap box: done / undo
+ *   Now .................. the current milestone, open:
+ *         ▓▓▓░                                   (the bar is its steps)
+ *         [✓] Learn the chord shapes            ← crossed off = done
  *         [ ] Find chords for verse 3  🐾 Today ← tap row: edit, substeps, day
  *         + Add a step · Step ideas from Rusty
- *     ○ Play it with the song
- *     Edit path → rename / reorder / add / delete milestones
- *   Recent · Keepsakes · Rest / Delete
+ *   Promise a step · Focus with Rusty
+ *   See the whole path ›  (every milestone, Edit path)
+ *   Recent (3) · Keepsakes · Rest / Delete
  *
  * Nothing completes by itself: when every step of a milestone is done, Rusty
  * asks whether the milestone is done. Every change has an Undo.
@@ -30,7 +30,7 @@ import { SegmentBar } from '@/components/Progress';
 import { StepRow } from '@/components/StepRow';
 import { HobbyArt, RustyDraws } from '@/components/HobbyArt';
 import { Button, Card, CHEVRON, Chip, ChipRow, Eyebrow, Field, IconButton, NavBar, ProgressBar, Row, Screen, T, Tag, tap } from '@/components/ui';
-import { lastWorked, ofCount, plannedFor, plural } from '@/copy';
+import { ofCount, plural } from '@/copy';
 import {
   addMilestone,
   addStep,
@@ -56,9 +56,10 @@ export default function HobbyDetail() {
   const loose = useDerived((s) => stepsOf(s, id, null), [id]);
   const next = useDerived((s) => nextStepOf(s, id), [id]);
   const due = useDerived((s) => openPromises(s, id).find((t) => t.dueAt && dayKey(new Date(t.dueAt)) <= dayKey()), [id]);
-  const recent = useDerived((s) => recentActivity(s, id, 6), [id]);
+  const recent = useDerived((s) => recentActivity(s, id, 3), [id]);
   const keeps = useDerived((s) => keepsakesOf(s).filter((k) => k.hobbyId === id).slice(0, 6), [id]);
   const [editPath, setEditPath] = useState(false);
+  const [showAll, setShowAll] = useState(false);
   const [editGoal, setEditGoal] = useState(false);
   const [goal, setGoal] = useState(hobby?.goal ?? '');
   const [newMs, setNewMs] = useState('');
@@ -90,8 +91,8 @@ export default function HobbyDetail() {
 
   const confirmDelete = () => {
     const go = () => {
-      deleteHobby(hobby.id);
-      showToast(`${hobby.name} removed.`);
+      const undo = deleteHobby(hobby.id);
+      showToast(`${hobby.name} removed.`, undo);
       router.back();
     };
     if (Platform.OS === 'web') return go();
@@ -118,9 +119,6 @@ export default function HobbyDetail() {
             ) : (
               <T v="title1">{hobby.kind === 'goal' ? hobby.goal : (hobby.rhythm ?? 'Whenever feels nice')}</T>
             )}
-            <T v="caption">
-              Started {dateLabel(hobby.createdAt)} · {lastWorked(ago(hobby.lastDoneAt)).toLowerCase()}
-            </T>
           </View>
           {hobby.kind === 'goal' && (
             <IconButton
@@ -138,53 +136,25 @@ export default function HobbyDetail() {
             height={10}
           />
         )}
-        {next && (
-          <Pressable
-            onPress={() => router.push(`/step/${next.id}`)}
-            accessibilityRole="button"
-            accessibilityLabel={`Next step: ${next.title}`}
-            style={({ pressed }) => [styles.next, pressed && { opacity: 0.7 }]}
-          >
-            <View style={{ flex: 1 }}>
-              <Eyebrow color={colors.actionText}>Next step</Eyebrow>
-              <T v="headline">{next.title}</T>
-              <T v="caption">{next.dueAt ? plannedFor(next.dueAt, next.timed) : 'No day yet · tap to promise one'}</T>
-            </View>
-            <Icon name="right" size={CHEVRON} color={colors.inkSoft} />
-          </Pressable>
-        )}
       </Card>
       {/* Rusty's drawing for a hobby he has no picture for (or a new one, waiting for you) */}
       <RustyDraws kind="hobby" targetId={hobby.id} subject={hobby.name} detail={hobby.goal ?? undefined} hasArt={!!hobby.artPath} canAsk={hobby.icon === 'other' || !!hobby.artPath} />
 
       {due && <CheckinCard task={due} compact />}
 
-      {/* log or promise right here, without going back to Home (eval #11) */}
-      <View style={{ gap: space.sm }}>
-        <Button icon="check" onPress={() => router.push({ pathname: '/log', params: { hobbyId: hobby.id } })}>
-          Log a step
-        </Button>
-        <Button variant="secondary" icon="paw" onPress={() => router.push({ pathname: '/promise', params: { hobbyId: hobby.id } })}>
-          Promise a step
-        </Button>
-      </View>
-
       {hobby.kind === 'keep' && total === 0 && (
-        <Button variant="secondary" icon="sparkle" onPress={() => router.push({ pathname: '/new-hobby', params: { hobbyId: hobby.id } })}>
+        <Button variant="rusty" full={false} onPress={() => router.push({ pathname: '/new-hobby', params: { hobbyId: hobby.id } })}>
           Set a goal with Rusty
         </Button>
       )}
 
-      {/* Path */}
+      {/* Now: the milestone you're on (or the whole path, when asked for) */}
       <View style={{ gap: space.sm }}>
         <Row style={{ justifyContent: 'space-between' }}>
-          <View style={{ flex: 1 }}>
-            <T v="title2" accessibilityRole="header">
-              {total > 0 ? 'Path' : 'Steps'}
-            </T>
-            <T v="caption">{total > 0 ? 'Milestones in order. Tap one to see its steps.' : 'Small things you can do in one sitting.'}</T>
-          </View>
-          {total > 0 || editPath ? (
+          <T v="title2" accessibilityRole="header" style={{ flex: 1 }}>
+            {total === 0 ? 'Steps' : showAll || editPath ? 'Path' : progress.milestonesDone === total ? 'All milestones reached' : 'Working on now'}
+          </T>
+          {showAll || editPath ? (
             <Button
               full={false}
               small
@@ -197,7 +167,8 @@ export default function HobbyDetail() {
           ) : null}
         </Row>
 
-        {progress.milestones.map((m, i) => (
+        {progress.milestones.map((m, i) =>
+          !(showAll || editPath) && i !== progress.currentIndex ? null : (
           <MilestoneBlock
             key={m.id}
             hobby={hobby}
@@ -205,11 +176,18 @@ export default function HobbyDetail() {
             index={i}
             count={total}
             current={i === progress.currentIndex}
+            listed={showAll}
             open={isOpen(m, i) && !editPath}
             editing={editPath}
             onToggleOpen={() => setOpen((o) => ({ ...o, [m.id]: !isOpen(m, i) }))}
           />
-        ))}
+          ),
+        )}
+        {total > 1 && !editPath && (
+          <Button variant="secondary" small full={false} icon={showAll ? 'up' : 'down'} style={{ alignSelf: 'center' }} onPress={() => setShowAll((v) => !v)}>
+            {showAll ? 'Show just the current milestone' : `See the whole path (${total} milestones)`}
+          </Button>
+        )}
 
         {editPath && (
           <Card style={{ gap: space.sm }}>
@@ -229,8 +207,8 @@ export default function HobbyDetail() {
               <IconButton
                 name="plus"
                 label="Add milestone"
-                bg={colors.muted}
-                color={colors.actionText}
+                bg={colors.action}
+                color={colors.ink}
                 onPress={() => {
                   if (newMs.trim()) addMilestone(hobby.id, newMs.trim());
                   setNewMs('');
@@ -258,13 +236,21 @@ export default function HobbyDetail() {
         )}
       </View>
 
-      <Button
-        variant="secondary"
-        icon="clock"
-        onPress={() => router.push({ pathname: '/focus/setup', params: { taskId: next?.id ?? '', hobbyId: hobby.id } })}
-      >
-        Work on it with Rusty now
-      </Button>
+      <Row>
+        <Button full={false} small variant="secondary" icon="paw" style={{ flex: 1 }} onPress={() => router.push({ pathname: '/promise', params: { hobbyId: hobby.id } })}>
+          Promise a step
+        </Button>
+        <Button
+          full={false}
+          small
+          variant="secondary"
+          icon="clock"
+          style={{ flex: 1 }}
+          onPress={() => router.push({ pathname: '/focus/setup', params: { taskId: next?.id ?? '', hobbyId: hobby.id } })}
+        >
+          Focus timer
+        </Button>
+      </Row>
 
       {/* Recent */}
       {recent.length > 0 && (
@@ -294,25 +280,33 @@ export default function HobbyDetail() {
         </View>
       )}
 
-      <View style={{ gap: space.xs, marginTop: space.md }}>
-        <Button
-          variant="tertiary"
-          small
-          onPress={() => {
-            const before = hobby.status;
-            const nextStatus = before === 'active' ? 'paused' : 'active';
-            setHobbyStatus(hobby.id, nextStatus);
-            showToast(
-              nextStatus === 'paused' ? `${hobby.name} is resting. It’ll be here when you’re ready.` : `Welcome back, ${hobby.name.toLowerCase()}!`,
-              () => setHobbyStatus(hobby.id, before),
-            );
-          }}
-        >
-          {hobby.status === 'active' ? 'Rest this hobby for now' : 'Pick it back up'}
-        </Button>
-        <Button variant="tertiary" small icon="trash" onPress={confirmDelete}>
-          Delete hobby
-        </Button>
+      {/* Rest / Delete: a quiet list at the bottom (big centered words competed with the page
+          and didn't read as buttons) */}
+      <View style={{ gap: space.sm, marginTop: space.md }}>
+        <Eyebrow>Manage this hobby</Eyebrow>
+        <Row>
+          <Button
+            variant="secondary"
+            small
+            full={false}
+            icon={hobby.status === 'active' ? 'pause' : 'play'}
+            style={{ flex: 1 }}
+            onPress={() => {
+              const before = hobby.status;
+              const nextStatus = before === 'active' ? 'paused' : 'active';
+              setHobbyStatus(hobby.id, nextStatus);
+              showToast(
+                nextStatus === 'paused' ? `${hobby.name} is resting. It’ll be here when you’re ready.` : `Welcome back, ${hobby.name.toLowerCase()}!`,
+                () => setHobbyStatus(hobby.id, before),
+              );
+            }}
+          >
+            {hobby.status === 'active' ? 'Rest hobby' : 'Pick it back up'}
+          </Button>
+          <Button variant="destructive" small full={false} icon="trash" style={{ flex: 1 }} onPress={confirmDelete}>
+            Delete hobby
+          </Button>
+        </Row>
       </View>
     </Screen>
   );
@@ -326,6 +320,7 @@ function MilestoneBlock({
   index,
   count,
   current,
+  listed,
   open,
   editing,
   onToggleOpen,
@@ -335,6 +330,8 @@ function MilestoneBlock({
   index: number;
   count: number;
   current: boolean;
+  /** shown in the whole path (then "Now" marks the current one) */
+  listed?: boolean;
   open: boolean;
   editing: boolean;
   onToggleOpen: () => void;
@@ -377,13 +374,14 @@ function MilestoneBlock({
           style={[
             styles.circle,
             (done || current) && { borderColor: done ? colors.done : colors.action },
+            current && !done && { backgroundColor: colors.action },
             done && { backgroundColor: colors.done },
           ]}
         >
           {done ? (
             <Icon name="check" size={15} color={colors.white} strokeWidth={3} />
           ) : (
-            <T v="label" color={current ? colors.actionText : colors.inkSoft}>
+            <T v="label" color={current ? colors.ink : colors.inkSoft} style={current ? { fontFamily: fonts.bodyExtra } : null}>
               {index + 1}
             </T>
           )}
@@ -406,10 +404,11 @@ function MilestoneBlock({
             <Row style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
               <View style={{ flex: 1, gap: space.xs }}>
                 <Row gap={space.sm} style={{ flexWrap: 'wrap' }}>
-                  <T v="title2" color={done ? colors.inkSoft : colors.ink}>
+                  {/* lighter than the headings (Baloo here was heavy for a list of names) */}
+                  <T v="headline" color={done ? colors.inkSoft : colors.ink} style={{ fontSize: 18, lineHeight: 24 }}>
                     {m.title}
                   </T>
-                  {current && <Tag color="#FFD9C7">Now</Tag>}
+                  {current && listed && <Tag color={colors.amber}>Now</Tag>}
                 </Row>
                 {done && m.doneAt ? (
                   <T v="caption" color={colors.successText}>
@@ -419,11 +418,9 @@ function MilestoneBlock({
               </View>
               <Icon name={open ? 'up' : 'down'} size={CHEVRON} color={colors.inkSoft} />
             </Row>
-            {/* the milestone as a bar made of its steps (numbers match the steps below) */}
-            <SegmentBar steps={steps} numbered={open} label={`${m.title}: ${c.total ? ofCount(c) : 'no steps yet'}`} />
-            <T v="caption" color={c.total && c.done === c.total ? colors.successText : colors.inkSoft}>
-              {c.total ? ofCount(c) : `No steps yet${open ? '' : ' · tap to add one'}`}
-            </T>
+            {/* the milestone as a bar made of its steps: no "2 of 4 steps" under it (the bar
+                and the crossed-off steps already say so); done and later milestones stay a title */}
+            {current && c.total > 0 && <SegmentBar steps={steps} label={`${m.title}: ${ofCount(c)}`} />}
           </Pressable>
         )}
 
@@ -438,8 +435,8 @@ function MilestoneBlock({
 
       {open && (
         <View style={{ paddingLeft: 30 + space.md }}>
-          {steps.map((t, i) => (
-            <StepRow key={t.id} task={t} flat number={i + 1} />
+          {steps.map((t) => (
+            <StepRow key={t.id} task={t} flat />
           ))}
           {ready && (
             <View style={{ marginTop: space.sm, marginBottom: space.md }}>
@@ -488,8 +485,8 @@ function AddStep({ hobby, milestoneId, label, autoFocus }: { hobby: Hobby; miles
           name="plus"
           label={`Add step to ${label}`}
           size={40}
-          bg={colors.muted}
-          color={colors.actionText}
+          bg={colors.action}
+          color={colors.ink}
           onPress={() => {
             add(text);
             setText('');
@@ -497,20 +494,18 @@ function AddStep({ hobby, milestoneId, label, autoFocus }: { hobby: Hobby; miles
         />
       </Row>
       {ideas === null ? (
-        <Pressable
+        <Button
+          variant="rusty"
+          small
+          full={false}
+          style={{ alignSelf: 'flex-start' }}
           onPress={async () => {
             setIdeas('loading');
             setIdeas(await suggestSteps(hobby, milestone?.title ?? hobby.goal ?? hobby.name));
           }}
-          accessibilityRole="button"
-          hitSlop={6}
-          style={{ alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: space.xs }}
         >
-          <Icon name="sparkle" size={16} color={colors.actionText} />
-          <T v="label" color={colors.actionText}>
-            Step ideas from Rusty
-          </T>
-        </Pressable>
+          Step ideas from Rusty
+        </Button>
       ) : ideas === 'loading' ? (
         <T v="caption">Rusty is thinking…</T>
       ) : (
@@ -557,17 +552,17 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: space.sm,
-    backgroundColor: '#FFF4EA',
+    backgroundColor: colors.peachSoft,
     borderRadius: radius.input,
     padding: space.md,
   },
-  currentCard: { borderColor: '#F8C9AE', borderWidth: 1.5 },
+  currentCard: {},
   circle: {
     width: 30,
     height: 30,
     borderRadius: 15,
     borderWidth: 2,
-    borderColor: '#E3C9AE',
+    borderColor: colors.checkLine,
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: 1,
@@ -576,19 +571,21 @@ const styles = StyleSheet.create({
     flex: 1,
     minHeight: 44,
     borderRadius: radius.pill,
-    backgroundColor: colors.muted,
+    backgroundColor: colors.card,
     paddingHorizontal: space.lg,
     fontFamily: fonts.body,
     fontSize: 16,
     color: colors.ink,
     borderWidth: 1.5,
-    borderColor: colors.border,
+    borderColor: colors.field,
   },
   msInput: {
     fontFamily: fonts.bodyBold,
     fontSize: 17,
     color: colors.ink,
-    backgroundColor: colors.muted,
+    backgroundColor: colors.card,
+    borderWidth: 1.5,
+    borderColor: colors.field,
     borderRadius: 10,
     paddingHorizontal: space.sm,
     paddingVertical: space.sm,

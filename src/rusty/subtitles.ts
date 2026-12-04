@@ -8,6 +8,8 @@ import { alive, useStore } from '@/data/store';
 import type { HobbyIcon } from '@/data/types';
 import type { Condition, Phase } from '@/world/world';
 
+import { projectToday } from './project';
+
 const HOBBY: Record<HobbyIcon, string[]> = {
   drawing: [
     'painting a tree that looks a lot like broccoli',
@@ -23,6 +25,8 @@ const HOBBY: Record<HobbyIcon, string[]> = {
     'taste-testing. for science',
     'reading a recipe upside down',
     'waiting by the oven like it owes him money',
+    'meowing at the dough to make it rise faster',
+    'kneading the dough, and also the rug',
   ],
   guitar: [
     'tuning the same string for the fifth time',
@@ -30,12 +34,15 @@ const HOBBY: Record<HobbyIcon, string[]> = {
     'practicing a chord, mostly with his claws',
     'playing one note very dramatically',
     'humming the part he can’t play yet',
+    'singing along. it’s mostly meows',
+    'bowing to an audience of one plant',
   ],
   reading: [
     'reading the same page again (he dozed off)',
     'using his book as a pillow. technically still reading',
     'guessing the ending out loud',
     'reading the exciting part very slowly',
+    'reading out loud to the plant, in meows',
   ],
   writing: [
     'writing a poem that rhymes “cat” with “cat”',
@@ -76,6 +83,9 @@ const THINK = [
   'planning something. he won’t say what',
   'having a quiet, important thought',
   'wondering where the red dot went',
+  'practicing his meow for later',
+  'composing a very important meow',
+  'deciding which shelf thing to knock over (none, he’s good)',
 ];
 const NAP = [
   'napping in his bed',
@@ -92,6 +102,9 @@ const SIT = [
   'listening to the house hum',
   'stretching one leg at a time',
   'sitting like a loaf of bread',
+  'meowing softly at nothing in particular',
+  'pretending he didn’t just trip over his tail',
+  'tidying the room (moving one sock)',
 ];
 const DOOR = ['listening at the door for adventures', 'wondering where the door goes', 'waiting for the mail. there is no mail', 'plotting his next little trip'];
 const ASKED = ['sitting right where you asked, very proudly', 'checking out the spot you picked. good spot', 'wondering why here. he likes it, though'];
@@ -124,8 +137,14 @@ export function subtitleFor(c: SubtitleContext): string {
   if (c.kind === 'asked') return say(at(ASKED, c.seed));
   if (c.pose === 'wave') return 'Rusty is waving hello';
 
+  // His own project of the day: when he's at that craft, or (for cat-only
+  // projects like a blanket fort) when he's just hanging around.
+  const s0 = useStore.getState();
+  const proj = projectToday(alive(s0.hobbies).map((h) => h.icon));
+
   // A hobby: sometimes about your step for the same hobby, due today.
   const icon = c.kind === 'hobby' ? c.icon : c.pose === 'paint' ? 'drawing' : c.pose === 'cook' ? 'baking' : undefined;
+  if (icon && proj.project.icon === icon && c.seed % 3 !== 0) return say(proj.doing);
   if (icon) {
     const s = useStore.getState();
     const today = new Date().toDateString();
@@ -138,6 +157,8 @@ export function subtitleFor(c: SubtitleContext): string {
   if (c.kind === 'sleep') return say(at(NIGHT_SLEEP, c.seed));
   if (c.pose === 'sleep') return say(at(night ? NIGHT_SLEEP : NAP, c.seed));
   if (c.kind === 'window' || (c.spot === 'window' && c.pose === 'sit')) return say(at(night ? WINDOW_NIGHT : WINDOW[c.condition], c.seed));
+  if (proj.project.icon === 'cat' && (c.pose === 'think' || c.pose === 'sit') && c.seed % 3 === 1) return say(proj.doing);
+  if (c.pose === 'think' && c.seed % 4 === 1) return say(`thinking about his ${proj.project.name.replace(/^an? /, '')}`);
   if (c.pose === 'think') return say(c.spot === 'bed' ? at(['daydreaming in his bed', ...THINK], c.seed) : at(THINK, c.seed));
   if (c.spot === 'door') return say(at(DOOR, c.seed));
   return say(at(SIT, c.seed));

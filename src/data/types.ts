@@ -163,6 +163,10 @@ export interface RustyMind {
   notes?: RustyNote[];
   /** ids of "I noticed" patterns you said aren't true, so he stops using them */
   hiddenNoticed?: string[];
+  /** Rusty's reminders and news: what you've seen, and what you said "later" to (id → until, ms) */
+  inbox?: { seen: string[]; snooze: Record<string, number> };
+  /** what hangs in each of the three frames on Rusty's wall (keepsake ids, null = empty) */
+  wall?: (string | null)[];
   /** drawings Rusty made that are waiting for you to keep or not */
   artOffers?: ArtOffer[];
   /** cached AI lines for the day */

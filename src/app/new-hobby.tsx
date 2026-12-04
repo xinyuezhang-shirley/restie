@@ -281,12 +281,15 @@ export default function NewHobby() {
                 accessibilityRole="button"
                 accessibilityLabel={`Your answer: ${m.text}. Change it`}
                 accessibilityHint="Goes back to this question"
-                style={({ pressed }) => [{ alignItems: 'flex-end', gap: space.xs, maxWidth: '100%' }, pressed && { opacity: 0.7 }]}
+                // the width limit lives here (88% of the chat), not on the bubble
+                style={({ pressed }) => [{ alignItems: 'flex-end', gap: space.xs, maxWidth: '88%' }, pressed && { opacity: 0.7 }]}
               >
-                <Bubble from="user">{m.text}</Bubble>
+                <Bubble from="user" fit>
+                  {m.text}
+                </Bubble>
                 <Row gap={4}>
-                  <Icon name="pencil" size={13} color={colors.actionText} />
-                  <T v="caption" color={colors.actionText}>
+                  <Icon name="pencil" size={13} color={colors.ink} />
+                  <T v="caption" color={colors.ink} style={{ textDecorationLine: 'underline' }}>
                     Change
                   </T>
                 </Row>
@@ -414,7 +417,7 @@ export default function NewHobby() {
             returnKeyType="send"
             accessibilityLabel={placeholder}
           />
-          <IconButton name="send" label="Send" onPress={send} color={colors.white} bg={input.trim() ? colors.action : '#F7B79A'} />
+          <IconButton name="send" label="Send" onPress={send} color={input.trim() ? colors.ink : colors.disabledText} bg={input.trim() ? colors.action : colors.disabled} />
         </View>
       )}
       <BottomNav active="hobbies" />
@@ -466,8 +469,8 @@ function PlanSummary({
           ))}
         </View>
       )}
-      <View style={{ gap: space.xs, backgroundColor: '#FFF4EA', borderRadius: radius.input, padding: space.md }}>
-        <Eyebrow color={colors.actionText}>First step</Eyebrow>
+      <View style={{ gap: space.xs, backgroundColor: colors.muted, borderRadius: radius.input, padding: space.md }}>
+        <Eyebrow color={colors.ink}>First step</Eyebrow>
         <T v="headline">{first}</T>
         {when && <T v="caption">{`🐾 Planned for ${when.label.charAt(0).toLowerCase()}${when.label.slice(1)}`}</T>}
       </View>
@@ -536,7 +539,7 @@ function PathEditor({
         {items.map((m, i) => (
           <View key={m.id} style={styles.pathRow}>
             <View style={styles.num}>
-              <T v="label" color={colors.white}>
+              <T v="label" color={colors.ink}>
                 {i + 1}
               </T>
             </View>
@@ -621,13 +624,13 @@ const styles = StyleSheet.create({
     flex: 1,
     minHeight: 46,
     borderRadius: radius.pill,
-    backgroundColor: colors.muted,
+    backgroundColor: colors.card,
     paddingHorizontal: space.lg,
     fontFamily: fonts.body,
     fontSize: 17,
     color: colors.ink,
     borderWidth: 1.5,
-    borderColor: colors.border,
+    borderColor: colors.field,
   },
   pathInput: { flex: 1, minWidth: 0, minHeight: 40, paddingHorizontal: space.md, paddingVertical: space.sm, borderRadius: 14, fontSize: 16 },
   pathRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 48 },

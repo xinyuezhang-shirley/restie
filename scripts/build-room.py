@@ -22,6 +22,10 @@ import numpy as np
 from PIL import Image, ImageFilter
 from scipy import ndimage
 
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "art" / "visual-refresh" / "room"
 OUT = ROOT / "assets" / "room"
@@ -38,6 +42,17 @@ def src(name):
 
 day = Image.open(src("room-day")).convert("RGB").resize((W, H), Image.LANCZOS)
 night = Image.open(src("room-night")).convert("RGB").resize((W, H), Image.LANCZOS)
+
+# Rusty's cushion in matcha (an orange cat on an orange cushion disappears)
+from cushion_tint import cushion_mask, tint  # noqa: E402
+
+_cushion = cushion_mask(day)
+day, night = tint(day, _cushion), tint(night, _cushion)
+
+# the painted picture frames come out: the app draws square keepsake frames
+from wall_patch import unframe  # noqa: E402
+
+day, night = unframe(day), unframe(night)
 
 # ------------------------------------------------------------- his cat bed
 # The painted bed came out smaller than the layout guide's, too small for Rusty

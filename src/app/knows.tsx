@@ -101,7 +101,7 @@ export default function Knows() {
           <Button
             small
             full={false}
-            variant="tertiary"
+            variant="danger"
             onPress={() => {
               const before = useStore.getState().profile.mind;
               forgetEverything();

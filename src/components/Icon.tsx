@@ -33,7 +33,8 @@ export type IconName =
   | 'note'
   | 'sparkle'
   | 'more'
-  | 'calendar';
+  | 'calendar'
+  | 'bell';
 
 export function Icon({
   name,
@@ -95,6 +96,12 @@ export function Icon({
         <Rect x={5} y={3} width={14} height={18} rx={1.8} {...p} />
         <Rect x={7.5} y={5.5} width={9} height={9} rx={0.8} {...p} />
         <Path d="m7.5 12.5 2.5-2.5 2 2 1.5-1.5 3 3" {...p} />
+      </>
+    ),
+    bell: (
+      <>
+        <Path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15L6 16Z" {...p} />
+        <Path d="M10 20.5a2.2 2.2 0 0 0 4 0" {...p} />
       </>
     ),
     info: (

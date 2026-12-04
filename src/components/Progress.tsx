@@ -95,9 +95,9 @@ export function SubstepDots({ subs }: { subs: Substep[] }) {
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: 4 },
-  seg: { flex: 1, backgroundColor: '#F3E2CE', overflow: 'hidden' },
-  empty: { borderRadius: 6, borderWidth: 1.5, borderStyle: 'dashed', borderColor: '#E7D2BC' },
-  dot: { width: 10, height: 10, borderRadius: 5, borderWidth: 1.5, borderColor: '#D9C2A7', backgroundColor: colors.card },
+  seg: { flex: 1, backgroundColor: colors.track, overflow: 'hidden' },
+  empty: { borderRadius: 6, borderWidth: 1.5, borderStyle: 'dashed', borderColor: colors.track },
+  dot: { width: 10, height: 10, borderRadius: 5, borderWidth: 1.5, borderColor: colors.checkLine, backgroundColor: colors.card },
   dotDone: { backgroundColor: colors.done, borderColor: colors.done },
 });
 

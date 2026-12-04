@@ -1,201 +1,240 @@
-# Restie — hi-fi prototype
+# restie: hi-fi prototype
 
-Restie helps you make time for what matters, with a little companion who grows alongside you, one hobby at a time.
-CS 147, Autumn 2026 · Shirley Z. & Ziyu R.
+CS 147, Autumn 2026
 
-Rusty, an orange tabby, lives in a cozy room. He learns your hobbies, helps you break goals into tiny steps, checks in
-without guilt, works beside you on a quiet timer, and keeps your memories on his wall.
+Shirley Z. and Ziyu R.
 
-Built with **Expo SDK 58 (React Native + TypeScript)**, **Supabase** (anonymous auth, Postgres, Storage, Edge Function),
-**Claude** (Rusty's replies, via the Edge Function) and **React Native Skia** (Rusty's animated puppet).
+**Try it:** [restie.vercel.app](https://restie.vercel.app)
 
----
+Restie helps you make time for what matters, with a little companion that grows alongside you, one hobby at a time.
 
-## Run it
+## 1. Setting up the prototype
 
-### On your phone (camera, notifications and location are real here)
+### Option A: in a browser (recommended for testing)
 
-1. Install **Expo Go** from the App Store / Play Store.
-2. On your laptop:
+1. Open [restie.vercel.app](https://restie.vercel.app) in Chrome or Safari. You don't need to log in or install anything.
+2. Restie is a phone app. On a laptop it is shown at phone width in the middle of the window. For the most realistic
+   view, open Chrome's developer tools, turn on the device toolbar, and pick an iPhone. You can also open the link in
+   your phone's browser.
+3. On the welcome screen, select **Explore with demo data (Sam)**. This loads the same starting state as our
+   usability tests:
+   - a Guitar hobby and a Drawing hobby;
+   - the step "Find chords for verse 3", due today;
+   - a few to-dos and four keepsakes.
+
+   If you'd rather start fresh, go through onboarding (your name, then your interests) and follow Rusty's short tour
+   of the room.
+4. Optional: open **Settings** (the gear on Home) and turn on **Demo speed**. The focus timer and Rusty's day then
+   run about 20 times faster, so you don't have to wait out a full session.
+
+Each browser gets its own private account automatically, and your data stays in that browser. To start over, use
+**Settings → Start over** or **Load Sam's demo**.
+
+### Option B: on a phone with Expo Go
+
+Use this to try the real camera and notifications.
+
+1. Install **Expo Go** from the App Store or Google Play.
+2. Install [Node.js](https://nodejs.org), clone this repository, and run:
    ```sh
    npm install
-   cp .env.example .env.local   # fill in Supabase values (optional, see below)
-   npx expo start               # add --tunnel if phone and laptop aren't on the same Wi-Fi
+   cp .env.example .env.local   # optional: add Supabase keys for Rusty's AI and sync
+   npx expo start               # add --tunnel if your phone and laptop aren't on the same Wi-Fi
    ```
-3. Scan the QR code with the iPhone Camera (or Expo Go on Android).
+3. Scan the QR code with the iPhone Camera, or with Expo Go on Android.
 
-### In a browser (for the class website / usability tests)
+If `.env.local` is empty, the app still works fully on the phone, but Rusty uses scripted replies instead of AI.
+Setting up the backend and deploying are covered in [docs/DEVELOPING.md](docs/DEVELOPING.md).
 
-```sh
-npm run build:web        # → dist/
-npx serve -s dist        # try it locally
-```
+## 2. Context
 
-`dist/` is a static site — upload it to the team's AFS folder. Rusty's puppet needs `canvaskit.wasm`, which is copied
-into `public/` by `npm install` and from there into `dist/`. If the site lives in a subfolder (e.g.
-`/class/cs147/projects/.../Restie/app/`), set `"experiments": { "baseUrl": "/class/cs147/projects/.../Restie/app" }` in
-`app.json` before building.
+### What Restie is
 
-### Without Supabase
+Restie is for people who want to spend more time on their hobbies but struggle to fit them around everyday
+responsibilities. We wanted to make it easier to follow through on interests without turning hobbies into another
+source of pressure.
 
-Leave `.env.local` empty and everything still works on-device: data persists locally, and Rusty answers with
-hand-written offline replies. Good for quick demos; set up Supabase for real AI and sync.
+The app centers on Rusty, an orange tabby who lives in his own room:
 
----
+- **He learns.** Rusty learns your hobbies and remembers what you tell him. You can see and edit everything he knows
+  on **What Rusty knows**.
+- **He plans with you.** He helps break big goals into milestones and small steps.
+- **He checks in without guilt.** "Not yet" is always a fine answer.
+- **He keeps you company.** He works beside you on a quiet focus timer.
+- **His room grows with you.** Every hobby gets an object in the room that grows as you make progress. The photos
+  and notes you save as keepsakes hang in the three frames on his wall. Tap a frame to see it up close or choose
+  what hangs there.
+- **He reminds you, gently.** At the time you promised a step, Rusty sends a note: Start, Later, or Did it. His news
+  (a souvenir from his walk, a finished milestone) collects under the bell on Home.
 
-## Supabase + Claude setup (once)
+Rusty also has a life of his own. Depending on the time of day, the real weather and your hobbies, he paints, bakes,
+daydreams or naps. Every day he has a small project of his own, like a portrait of the moon or a fish-shaped loaf. He
+talks about it all day and finishes it by evening.
 
-1. Create a project at [supabase.com](https://supabase.com).
-2. **Authentication → Sign In / Providers → enable "Anonymous sign-ins".** Restie has no login screen; each device gets
-   a private anonymous account, and Row Level Security keeps each person's rows private.
-3. **SQL Editor** → paste and run `supabase/migrations/20261113000000_init.sql` (tables, RLS policies, private
-   `keepsakes` photo bucket), then `supabase/migrations/20261114000000_substeps.sql` (substeps on steps).
-4. **Project Settings → API**: copy the URL and the publishable (anon) key into `.env.local`.
-5. Deploy Rusty's brain and add your Anthropic API key (it stays on the server, never in the app):
-   ```sh
-   npx supabase login
-   npx supabase link --project-ref YOUR_REF
-   npx supabase functions deploy rusty
-   npx supabase secrets set ANTHROPIC_API_KEY=sk-ant-...
-   # optional: npx supabase secrets set RUSTY_MODEL=claude-sonnet-5-5   (default: claude-opus-5-5)
-   ```
+### When it's used
 
-Settings → "Your data" shows whether sync is working.
+We expect people to open Restie:
 
----
+- in their free time, such as evenings and weekends;
+- when Rusty reminds them about a step they promised to do;
+- when they want to log something they just did.
 
-## Words we use (one vocabulary everywhere — `src/copy.ts`)
+The tone is encouraging rather than demanding. Rusty looks for small chances to make progress, and missing a day never
+costs you anything.
 
-| Word | Means | Example |
-| --- | --- | --- |
-| Hobby | something you love doing | Guitar |
-| Goal | what you're working toward | Play the movie song |
-| Milestone | a stage on the way to the goal | Learn verse 3 |
-| Step | one small thing you can do in a sitting | Find chords for verse 3 |
-| Substep | a checklist item inside a step | Look up the chord chart |
-| Paw promise 🐾 | a step with a day you promised Rusty | 🐾 Today · 10 min |
-| To-do | an everyday, non-hobby thing | Problem set 6 |
+### What a user can accomplish
 
-Progress always reads "*n* of *m*" with a bar. Milestones are only marked done by you (Rusty asks when every step is
-done). Every completion, deletion and milestone change has **Undo**.
+- Log progress on a hobby and see how close they are to their goal.
+- Start a new hobby. Rusty suggests a goal, a path of milestones and a tiny first step, which you can edit.
+- Get unstuck: talk to Rusty, do a small step right now on the focus timer, and save the moment as a keepsake.
+- Promise a step for a specific day (a "paw promise"), and keep everyday to-dos separate from hobby steps.
+- Move Rusty around his room: tap the floor and he walks there, tap the bed and he takes a nap. On a laptop, the
+  arrow keys move him too.
 
-## What you can do (tasks)
+### Tasks
 
-| Task | Steps |
-| --- | --- |
-| **1 · Log progress (simple)** | Home → **Log** → pick the step. Or Hobbies → Rusty check-in → **Did it**, or tick a step's box on the hobby page. The **Step done** screen lists the milestone's steps ("3 of 4 steps", this one marked *just now*), offers **Undo**, and — if it was the last step — asks whether the milestone is done. "See guitar's path" opens the hobby. |
-| **2 · Start a new hobby (moderate)** | Hobbies → **+ New hobby** → chat with Rusty (tap any earlier answer to change it, or skip): pick or type a hobby → "Working toward a goal" → pick/type a goal → Rusty suggests a path (editable) → pick a tiny first step → when → plan summary → **🐾 I promise**. A new card appears and an object shows up in Rusty's room. |
-| **3 · Get unstuck + save a keepsake (complex)** | Press and hold Rusty (or tap the **!** / 💬 badge next to him) → **Talk to Rusty** → "Don't know where to start" → **Do it now with me** → Start → (timer) → **Did it** → **Save a keepsake** → take a photo → caption → Save → **Pin**. The photo hangs in Rusty's wall frames. |
+These are the same three tasks as our med-fi prototype, in increasing order of complexity. The steps below assume
+Sam's demo data. You can do them in any order, but we recommend this one.
 
-Also: the **hobby page** is the hobby's path: each milestone shows "2 of 4 steps" and opens to its steps; tick a step to
-mark it done (Undo in the toast); tap a step to rename it, add/check/reorder **substeps**, give it a day (paw promise) or
-none, move it to another milestone, or delete it; **Edit path** renames, reorders, adds and removes milestones; "Step
-ideas from Rusty" and "Break it down with Rusty" suggest steps and substeps. The **bottom nav** is on every page except
-onboarding, the camera and the focus timer. **To-dos** (two sections: 🐾 paw promises (hobby steps) and everyday to-dos; when your day is full Rusty suggests an everyday to-do that can wait, never a promise), **Keepsakes**
-(photos, notes, Rusty's souvenirs from his walks; pin up to 3 to the wall), hobby pages (edit goal and milestones, plan
-steps, rest or delete a hobby), the **"Not yet" ladder** (move it → make it smaller → let it go), **Settings** (reminders,
-location, demo speed, room preview, replay tour, load demo, start over).
+Some words used below: a **step** is one small thing you can do in a sitting. A **milestone** is a stage on the way to
+a goal. Progress always reads "*n* of *m* steps". Every completion and deletion can be undone.
 
-**Help:** the **?** on Home (and Settings) opens *How Restie works*; Rusty's menu and Settings have **Something's not
-right? Tell Rusty** (undo today's logs, or send the team a report, saved with the profile).
+#### Task 1 (simple): Log your progress and check your goal
 
-**First run:** onboarding (name → interests → permissions) and then Rusty's guided tour of Home, which spotlights each
-control. The spotlighted control really works: open it, and Back (or the Home tab) returns you to the same tour step.
-Replay it from Settings.
+You have finished finding the chords for verse 3 of the song you're learning on guitar. You want to log it and see how
+close you are to your goal.
 
-**Usability tests:** on the welcome screen tap **"Explore with demo data (Sam)"** (or Settings → Load Sam's demo) to get
-the med-fi state: Guitar + Drawing in progress, "Find chords for verse 3" due today, a full to-do list. Turn on
-Settings → **Demo speed** so the focus timer runs 20× faster.
+1. Open the **Hobbies** tab, or tap the Hobbies note on the board in Rusty's room.
+2. Rusty's check-in asks about "Find chords for verse 3". Select **Did it**.
+3. Rusty jumps out to celebrate. Tap anywhere to continue.
+4. The **Step done** screen shows your progress on the milestone "Learn verse 3", with this step marked *just now*.
+   You can undo it here.
+5. Select **See guitar's whole path** to open the hobby. It shows the milestone you're on; **See the whole path**
+   shows the rest.
 
----
+You can also do this task from Home: select **Log a step**, then choose "Find chords for verse 3". Both lead to the
+same Step done screen.
 
-## How it's built
+#### Task 2 (moderate): Start a new hobby
 
-```
-src/app/            screens (Expo Router). (tabs)/ = Home, Hobbies, To-dos, Keepsakes
-src/room/           Rusty's room: hotspots, hobby objects, sky + lighting
-src/rusty/          the puppet (Skia shader), rig data, brain (what he does), personality lines
-src/ai/rusty.ts     calls the `rusty` Edge Function; every call has an offline fallback
-src/data/           types, zustand store (local-first), Supabase sync, selectors, actions, demo seed
-src/world/          sun phase + Open-Meteo weather
-src/tutorial/       first-run tour (coach marks)
-supabase/           schema migration + Edge Function (Claude)
-scripts/cutout-frames.py   removes the paper background from puppet frames
-art/                source art (med-fi exports, puppet frames)
-```
+You want to start baking, with the goal of making sourdough bread from scratch.
 
-- **Storage:** writes land in a zustand store (cached on-device with `expo-sqlite`'s localStorage) and sync to Supabase
-  in the background (outbox push + incremental pull, last-write-wins). The app never waits on the network.
-- **Rusty's puppet:** one painted frame per pose, warped by an SkSL shader (breathing, blinking, head turn, tail sway),
-  ported from our WebGL prototype. Poses crossfade. **Tap** him to play (head = pet with hearts, body = boop; many
-  taps in a row make him giddy). **Press and hold** him, or tap the **!** badge, to open his menu (talk, check-in).
-- **Rusty's life:** every 20–40 s he picks something to do based on time of day, weather and your hobbies (paints if you
-  draw, bakes if you bake), hops to that spot, and sometimes says something. He sleeps late at night. Once a day he may
-  come back from a walk with a souvenir keepsake.
-- **AI:** modes `chat`, `goals`, `path`, `steps`, `lines`, each with a JSON schema (structured outputs) and a character
-  prompt that encodes our design values (no guilt, tiny steps, never "productivity").
+1. Open the **Hobbies** tab and select **+ New hobby**.
+2. In the chat with Rusty, select **Baking**, then **Working toward a goal**.
+3. Pick one of Rusty's goal ideas, or type your own (for example, "Bake sourdough from scratch") and send it.
+4. Rusty suggests a path of milestones. Edit it if you like, then select **Use these 4 milestones** (the number
+   matches your path).
+5. Pick a tiny first step, then choose when you'll do it (for example, **This weekend**).
+6. Review the plan and select **🐾 I promise**.
 
-### Adding art
+A new Baking card appears on the Hobbies page, and a baking object appears on the desk in Rusty's room.
 
-- **Rusty's movement** has two layers (`src/rusty/RustyActor.tsx`):
-  - the **live puppet** (one painted frame per pose, warped by a Skia shader: breathing, blinking, head turn, tail
-    sway) for sitting and quick reactions;
-  - **sprite sheets** for everything in between: sit → paint / bake / nap / daydream, and walking left / right / up /
-    down. Every change goes through sitting (action → sit → stand up facing the way → walk cycle while he moves → stop
-    and sit → next action); the walk cycle advances with distance walked so his feet don't slide. Every move starts
-    and ends on the puppet's own drawing, and between drawings are morphed in-betweens (each drawing warped toward the
-    next), so the moves flow and the handoff to the live puppet doesn't change the picture. The long part of each
-    activity is the puppet's own pose (stirring paw, brush arm, thought cloud). He rests in the `neutral` pose, which
-    shares its body with every tap reaction, so petting only changes his face. To regenerate sheets, see
-    `art/sprites/PROMPT.md`.
-- **Sprite sheets:** 1536×1024, transparent, 4×2 cells of 384×512, frames left→right, top→bottom. Activity sheets:
-  frame 1 sitting → frame 8 doing it. Walk sheets: frames 1–4 walk cycle, 5–8 stop and sit. Put them in
-  `art/sprites/sheet-<name>.png` and run `python3 scripts/build-sprites.py` (~4 min). For each sheet it:
-  - gives each frame back the parts of its drawing that cross the grid lines;
-  - fits both ends of the move onto the puppet's drawings (outline + eye positions) and eases the frames between;
-  - color-matches the fur: the start toward the puppet's sitting pose, the end toward the pose that takes over;
-  - morphs every pair of neighbouring drawings (optical flow, 2 in-betweens) and adds the puppet's drawings at the ends;
-  - packs the frames into `assets/rusty/sheets/*.webp` and writes `src/rusty/sheets.gen.ts` (frame rects, head
-    position per frame for the "!" badge and speech bubble, and each move's frame list). Timing is in
-    `src/rusty/sprites.ts`.
-- **New puppet pose:** 1000×1000 frame on a cream background → `art/puppet/`, run
-  `python3 scripts/cutout-frames.py art/puppet assets/rusty/frames 640`, add it to `FRAMES` and `RIG` in
-  `src/rusty/rig.ts`.
-- **Demo it:** Settings → **Make Rusty…** sends him to paint, bake, nap, daydream or sit somewhere right away.
-- **The room** (`src/room/`): `layout.ts` has every position (measured on `art/visual-refresh/room/room-day.png`),
-  `Sky.tsx` the window (sky, view, weather behind the cut-out glass) and the light (sun patch, night painting with the
-  desk lamp, the same light on Rusty and objects), `Room.tsx` puts it together. Each hobby has a home whose object grows
-  in 3 stages (added → first milestone → three milestones). New room art: `python3 scripts/build-room.py` cuts the
-  window glass out, enlarges the cat bed, fits the outside view and splits the hobby strips into stages. Prompts:
-  `art/room/PROMPT.md`. Settings → **Preview the room** shows any time of day / weather.
+#### Task 3 (complex): Get unstuck and save a memory
 
----
+You have been putting off practicing guitar and aren't sure how to start. You want Rusty's help to make some progress.
 
-## Wizard of Oz / hard-coded (for the A8 README)
+1. From Home, press and hold Rusty to open his menu. You can also tap the small badge by his head (a **!** when he
+   has news, a speech bubble otherwise).
+2. Select **Talk to Rusty**.
+3. Tell him you're stuck. Tap a starter such as **Help me start "Find chords for verse 3"**, or type something like
+   "I don't know where to start", and send it.
+4. Rusty suggests one tiny step with a time. Select **Do it now with me**.
+5. Keep the settings and select **Start** (for example, "Start 5 min"). With Demo speed on, the timer ends after a few seconds and asks how it went.
+6. Select **Did it**, then **Save a keepsake**.
+7. Take a photo. On a laptop, use the webcam or choose a picture from your files. Add a caption and select **Save**.
+8. Select **Pin** to hang it in Rusty's room.
 
-- The **demo data (Sam)** is preset (hobbies, milestones, history, four keepsakes) — only when you choose it.
-- **Demo speed** (optional) shortens timers.
-- **Offline Rusty:** without Supabase/API key, replies, goal ideas and paths come from hand-written templates.
-- Rusty's poses are a fixed set of 16 puppet frames plus 8 sprite sheets; reactions (pet, poke) show only while he's sitting.
-- Hobby objects in the room exist for 6 hobby types; other hobbies show only on the corkboard.
+You return to Home, and the photo now hangs in the empty frame on Rusty's wall. Tap it to see it up close. From there,
+**Change picture** lets you choose which keepsake hangs in that frame.
 
-## Limitations
+## 3. Limitations
 
-- No home-screen widget yet (needs a native development build, not Expo Go).
-- No calendar import; "busy days" come from the in-app To-dos.
-- Notifications: local only (no push); on the web, no reminders.
-- One person per device; anonymous accounts don't carry over to a new phone.
+### Wizard of Oz and hard-coded parts
 
-## Accessibility
+- **Demo data.** Sam's hobbies, history and four keepsakes are preset. They only load when you choose the demo.
+- **Demo speed** shortens the focus timer and Rusty's day for testing. It's off by default.
+- **Rusty's behavior** comes from a fixed set of drawn poses and animations. He picks activities by simple rules
+  (time of day, weather, your hobbies), not by AI.
+- **Room objects** are drawn for six hobby types: drawing, gardening, writing, baking, reading and guitar. Any other
+  hobby is shown as a basket.
+  - The app can ask an image model to draw a custom object, and it checks the drawing for safety and style before
+    showing it to you.
+  - This only runs when the backend has an image key, and it is capped at a few drawings a month.
 
-- All controls have labels and roles; Rusty's speech bubble and toasts are announced (live regions).
-- Touch targets ≥ 44 pt; text respects Dynamic Type (capped at 1.6×); body text 17 pt.
-- Reduce Motion lowers Rusty's animation and turns off particles and rain.
-- Colors follow the med-fi design system (dark brown on cream, ≥ 4.5:1 for text). Orange accent is never used behind text.
-- Known gaps: the room is visual-first (each hotspot is labeled, but the scene itself isn't described in detail); the
-  puppet canvas isn't reachable by screen readers except as a single "Rusty" button.
+### What's real, and its limits
+
+- **Rusty's chat and planning** use a large language model (Claude) through our backend. Replies can take a few
+  seconds and sometimes misread you.
+- **When the AI can't be reached,** Rusty switches to scripted replies and says so in the chat. **Settings → Rusty's AI**
+  shows whether it's working, and why not if it isn't.
+- **Sign-in limit.** Our backend allows about 30 new anonymous sign-ins per hour from one network. If many testers on the
+  same Wi-Fi open the app for the first time within an hour, some will get scripted replies until the limit resets.
+- **Data storage.** Data is saved on the device and synced to our database. There is one person per device, and an
+  account can't be moved to a new phone or browser.
+
+### Not built yet
+
+- Home-screen widget (it would need a custom native build instead of Expo Go).
+- Calendar import. Busy days come only from the in-app To-dos.
+- Push notifications from a server. On a phone, reminders are local notifications scheduled by the app. In a browser,
+  Rusty's notes show inside the app, and as browser notifications only while the tab is open in the background (and
+  only if you allow them). A closed tab gets nothing.
+- Social features or sharing.
+
+### Differences in the browser
+
+- The camera uses your laptop's webcam, or you can choose a picture from your files.
+- There is no haptic feedback in the browser.
+
+## 4. Accessibility
+
+### What we designed for
+
+- **Screen readers.**
+  - Every button, row and room object has a label and a role. For example, the clock reads "Clock: start a focus
+    timer with Rusty".
+  - Rusty reads as one button with a hint: tap to pet him, or press and hold to talk or check in.
+  - Rusty's speech, toasts, reminder banners, tour steps and "Rusty will remember" notes are announced as they appear.
+  - The celebration screen is one big button: a screen reader reads the whole moment, and one tap continues.
+- **Readable text.**
+  - Body text is 17 pt and the smallest text is 14 pt.
+  - Text follows the system text size, up to 1.6× larger.
+  - Long names wrap instead of being cut off.
+- **Contrast.**
+  - Text is near-black on a cream page, about 16:1. Secondary text is about 6.5:1.
+  - Main buttons are orange with black text (about 7:1), which passes WCAG AA at every size.
+  - Every other button and chip has a deeper-orange edge (about 3:1 on the page, 3.4:1 on white), so its edge is
+    clear (WCAG asks for 3:1 on control edges). Selected choices are filled orange. Text fields, checkboxes and radio
+    buttons have a grey outline of about 3.4:1.
+  - Links are black text. Orange is never used for text, because it's only about 2.4:1 on the page. Delete and
+    Start over are red (about 4.8:1).
+  - Rusty's check-ins are an orange card with black text (about 7:1).
+  - Disabled buttons turn grey, so they don't look like another kind of button.
+  - On the web, keyboard focus shows a black ring.
+- **Reduce Motion.** When the system setting is on, Rusty's sparkles and hearts, the rain and snow outside the window,
+  the floating z's while he sleeps, and the celebration's jump and confetti are turned off or held still.
+- **Touch targets.** Main buttons are at least 52 pt tall, and small buttons, chips and list rows at least 44 pt.
+- **More than one way to do the main tasks.**
+  - Logging works from the Log button, a hobby's check-in, the hobby page, Rusty's menu, or by telling Rusty in chat.
+  - Rusty's menu opens by holding him or by tapping the badge by his head (labeled "Talk to Rusty"), so it never
+    depends on holding.
+- **Low cognitive load and no pressure.**
+  - Plain words are used the same way everywhere.
+  - Every completion and deletion can be undone.
+  - "Not yet" is always an option.
+  - Timers are optional.
+  - Dates are picked from a calendar and times from a wheel, so nothing has to be typed in a set format.
+  - Rusty never uses guilt or streaks.
+
+### Known gaps
+
+- **Room descriptions.** The room is visual-first. Each object can be reached and is labeled, but the scene itself (what
+  Rusty is doing, how your hobby objects have grown) is only partly described for screen readers. The best description
+  of what he's doing is his subtitle.
+- **Gestures.** Moving Rusty by tapping the floor needs a precise tap. Arrow keys work on a laptop, but there's no
+  screen-reader equivalent.
+- **Language and testing.** The app is in English only. It hasn't been checked end to end with VoiceOver or TalkBack.
 
 ## AI use
 
-Implementation was done with Claude Code (Anthropic), credited per the A8 policy. Rusty's in-app replies are generated by
-Claude via the `rusty` Edge Function.
+We built the app with help from Claude Code (Anthropic), credited per the course's AI policy. Rusty's replies in the app are generated by Claude through our backend. Our design decisions, usability-test findings and reflections are our own work. This README is also generated via Claude.

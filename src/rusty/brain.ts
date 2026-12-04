@@ -21,7 +21,7 @@ import { create } from 'zustand';
 import { dailyLines } from '@/ai/rusty';
 import { addKeepsake } from '@/data/actions';
 import { hobbiesOf } from '@/data/selectors';
-import { patchMind, useStore } from '@/data/store';
+import { alive, patchMind, useStore } from '@/data/store';
 import type { HobbyIcon } from '@/data/types';
 import { daysBetween, dayKey, now } from '@/lib/time';
 import { useSky, type Condition } from '@/world/world';
@@ -29,6 +29,7 @@ import { useSky, type Condition } from '@/world/world';
 import { hashOf, subtitleFor } from './subtitles';
 import { blockAt, clockLabel, msOfDay, planDay, PLACES, type Block, type Place, type SpotKey } from './life';
 import { activityLine, lines, pick } from './personality';
+import { meowy, projectToday } from './project';
 import type { PoseKey } from './rig';
 
 export type { SpotKey };
@@ -145,6 +146,8 @@ const MOMENT: Partial<Record<PoseKey, string>> = {
 /** What a block says when it starts (sometimes). */
 function startLine(b: Block, condition: string): string | null {
   const r = Math.random();
+  const proj = projectToday(alive(useStore.getState().hobbies).map((h) => h.icon));
+  if (b.kind === 'hobby' && proj.project.icon === b.icon && r < 0.6) return proj.says;
   if (b.kind === 'hobby' && r < 0.5) return activityLine(b.icon);
   if (b.kind === 'window' && r < 0.55) return pick(lines.weather[condition as keyof typeof lines.weather]);
   if (b.kind === 'think' && r < 0.35) return pick(lines.thinking);
@@ -286,7 +289,7 @@ export function useRustyBrain(visible: boolean, paused = false): Brain {
     lastKey.current = block.key;
     if (!visible || paused || block.kind === 'away' || block.kind === 'hold' || planned.kind === 'away') return;
     const text = startLine(planned as Block, condition);
-    if (text) setTimeout(() => say(text), 1800);
+    if (text) setTimeout(() => say(meowy(text)), 1800);
   }, [block.key, block.kind, visible, paused, planned, condition, say]);
 
   // Back from a trip (seen live, or the first time you look after he's back):
@@ -347,14 +350,21 @@ export function useRustyBrain(visible: boolean, paused = false): Brain {
           setMoment(MOMENT[p] ?? null);
           momentTimer.current = setTimeout(() => setMoment(null), 4000);
         }
-        else if (r < 0.5) {
+        else if (r < 0.55) {
+          // his project of the day, the AI's lines for today, or his own words, with the odd meow
           const ai = useStore.getState().profile.mind.lines;
+          const proj = projectToday(alive(useStore.getState().hobbies).map((h) => h.icon));
+          const q = Math.random();
           say(
-            ai?.date === today && ai.lines.length && Math.random() < 0.5
-              ? pick(ai.lines)
-              : block.icon
-                ? activityLine(block.icon)
-                : pick(lines.thinking),
+            meowy(
+              q < 0.3
+                ? proj.says
+                : ai?.date === today && ai.lines.length && q < 0.65
+                  ? pick(ai.lines)
+                  : block.icon
+                    ? activityLine(block.icon)
+                    : pick(lines.thinking),
+            ),
           );
         }
         setBeat((b) => b + 1); // re-arm
@@ -374,7 +384,7 @@ export function useRustyBrain(visible: boolean, paused = false): Brain {
       if (away) return; // he'll hear about it when he's back
       if (pending === 'celebrate') {
         flash('cheer', 3500);
-        say(pick(lines.celebrate));
+        say(meowy(pick(lines.celebrate), 0.05));
       } else flash('wave', 2500);
     }, 350);
   }, [visible, pending, away, flash, say]);

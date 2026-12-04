@@ -66,8 +66,10 @@ export default function Keepsakes() {
           }}
           style={({ pressed }) => [styles.add, { width: tileW, minHeight: tileW * 1.25 }, pressed && { backgroundColor: colors.muted }]}
         >
-          <Icon name="plus" size={32} color={colors.actionText} />
-          <T v="headline" color={colors.actionText}>
+          <View style={styles.addPlus}>
+            <Icon name="plus" size={26} color={colors.ink} strokeWidth={2.5} />
+          </View>
+          <T v="headline">
             Add a keepsake
           </T>
         </Pressable>
@@ -152,12 +154,14 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     borderWidth: 2,
     borderStyle: 'dashed',
-    borderColor: '#E3C9AE',
+    borderColor: colors.field,
+    backgroundColor: colors.card,
     alignItems: 'center',
     justifyContent: 'center',
     gap: space.sm,
     padding: space.md,
   },
+  addPlus: { width: 52, height: 52, borderRadius: 26, backgroundColor: colors.action, alignItems: 'center', justifyContent: 'center' },
   tile: {
     backgroundColor: colors.white,
     padding: 8,

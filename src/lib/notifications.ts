@@ -50,7 +50,10 @@ export async function scheduleCheckin(task: Task, enabled: boolean) {
   if (!supported) return;
   await cancelCheckin(task.id);
   if (!enabled || !task.dueAt || task.status !== 'open') return;
-  const when = friendly(new Date(task.dueAt));
+  // a promise with no time reminds you in the evening of that day (like the in-app notes, src/lib/reminders.ts)
+  const at = new Date(task.dueAt);
+  if (!task.timed) at.setHours(18, 0, 0, 0);
+  const when = friendly(at);
   if (when.getTime() < Date.now() + 60_000) return;
   try {
     await Notifications.scheduleNotificationAsync({

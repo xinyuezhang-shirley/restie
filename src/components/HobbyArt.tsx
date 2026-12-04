@@ -122,7 +122,7 @@ export function RustyDraws({
         <T v="caption">{kind === 'hobby' ? `I don’t have a picture for ${subject.toLowerCase()} yet.` : 'No photo here. Rusty could illustrate it.'}</T>
       )}
       {job?.state !== 'cap' && (
-        <Button small variant="secondary" icon="sparkle" disabled={!status || status.left <= 0} onPress={again}>
+        <Button small full={false} variant="rusty" disabled={!status || status.left <= 0} onPress={again}>
           {hasArt ? 'Ask Rusty for a new drawing' : kind === 'hobby' ? 'Ask Rusty to draw one' : 'Ask Rusty to illustrate this'}
         </Button>
       )}

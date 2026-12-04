@@ -50,3 +50,9 @@ public/canvaskit.wasm
 
 # vercel cli
 .vercel
+
+# python
+__pycache__/
+
+# local art backups (originals are in git history)
+art/visual-refresh/room/backups/

@@ -127,9 +127,12 @@ export function seedDemo() {
       createdAt: daysAgo(ago),
     });
   ks('Things I want to try', 'hobby-other', 'note', 66, null);
-  ks('Found the chorus', 'guitar', 'note', 60, guitar.id);
-  ks('Rest is part of it', 'rusty-sleep', 'rusty', 55, null);
+  const chorus = ks('Found the chorus', 'guitar', 'note', 60, guitar.id);
+  const rest = ks('Rest is part of it', 'rusty-sleep', 'rusty', 55, null);
   ks('A quiet page', 'notebook', 'note', 4, drawing.id);
+  // two on the wall, one empty frame (Task 3's photo fills it)
+  for (const k of [chorus, rest]) put('keepsakes', { ...k, pinned: true });
+  patchProfile({ mind: { ...useStore.getState().profile.mind, wall: [chorus.id, rest.id, null] } });
 }
 
 function doneTask(hobbyId: string, milestoneId: string, title: string, ago: number) {

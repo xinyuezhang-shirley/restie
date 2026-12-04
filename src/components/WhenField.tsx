@@ -193,7 +193,7 @@ export function WhenField({
               if (!value.minutes) onChange({ ...value, minutes: 15 });
               toggle('length');
             }}
-            style={({ pressed }) => [styles.dropdown, pressed && { backgroundColor: colors.bubbleRusty }]}
+            style={({ pressed }) => [styles.dropdown, pressed && { backgroundColor: colors.peachSoft }]}
           >
             <Icon name="clock" size={18} color={colors.actionText} />
             <T v="headline" style={{ flex: 1 }}>
@@ -218,6 +218,8 @@ const styles = StyleSheet.create({
     minHeight: 48,
     paddingHorizontal: space.md,
     borderRadius: radius.input,
-    backgroundColor: colors.muted,
+    backgroundColor: colors.card,
+    borderWidth: 1.5,
+    borderColor: colors.field,
   },
 });

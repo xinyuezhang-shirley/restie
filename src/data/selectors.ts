@@ -190,8 +190,8 @@ export function skipSuggestionOf(s: RestieState): SkipSuggestion | undefined {
   const task = [...candidates].sort((a, b) => score(b) - score(a))[0];
   const hobbyStep = load.find((t) => t.kind === 'promise');
   const reason = hobbyStep
-    ? `You have ${load.length} things on today. "${task.title}" isn't urgent. Moving it to later makes room for "${hobbyStep.title}".`
-    : `You have ${load.length} things on today. "${task.title}" isn't urgent, so it can move to later this week.`;
+    ? `Moving it makes room for “${hobbyStep.title}”.`
+    : 'It isn’t urgent. Later this week works.';
   return { task, reason };
 }
 
@@ -204,8 +204,24 @@ export const recentActivity = (s: RestieState, hobbyId?: string, n = 6): Activit
 export const keepsakesOf = (s: RestieState): Keepsake[] =>
   alive(s.keepsakes).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 
-export const pinnedKeepsakes = (s: RestieState): Keepsake[] =>
-  keepsakesOf(s).filter((k) => k.pinned).slice(0, 3);
+export const pinnedKeepsakes = (s: RestieState): Keepsake[] => wallOf(s).filter((k): k is Keepsake => !!k);
+
+/**
+ * The three frames on Rusty's wall, in order (null = empty). Each frame holds
+ * the keepsake you chose for it; older data without a wall falls back to the
+ * pinned keepsakes, newest first.
+ */
+export function wallOf(s: RestieState): (Keepsake | null)[] {
+  const ids = s.profile.mind.wall;
+  if (ids) {
+    return [0, 1, 2].map((i) => {
+      const k = ids[i] ? s.keepsakes[ids[i]!] : undefined;
+      return k && !k.deletedAt ? k : null;
+    });
+  }
+  const pins = keepsakesOf(s).filter((k) => k.pinned).slice(0, 3);
+  return [0, 1, 2].map((i) => pins[i] ?? null);
+}
 
 /** Is there something Rusty wants to bring up? Drives the "!" over his head. */
 export function rustyHasNews(s: RestieState): 'checkin' | 'skip' | null {

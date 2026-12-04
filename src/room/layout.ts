@@ -39,11 +39,15 @@ export const DOOR: Rect = { x: 700, y: 528, w: 195, h: 357 };
  * covers its painted frame (measured: 682–798×232–383, 819–909×266–368,
  * 698–893×401–499).
  */
+// square, like the keepsakes in them (round 7); the painting's own frames are
+// painted out by scripts/wall_patch.py. A little gallery wall above the door.
 export const FRAMES: Rect[] = [
-  { x: 664, y: 210, w: 140, h: 180 },
-  { x: 816, y: 246, w: 112, h: 142 },
-  { x: 672, y: 398, w: 240, h: 116 },
+  { x: 672, y: 218, w: 150, h: 150 },
+  { x: 836, y: 250, w: 92, h: 92 },
+  { x: 736, y: 382, w: 126, h: 126 },
 ];
+/** How the frames are named to you (screen readers, toasts), in FRAMES order. */
+export const FRAME_NAMES = ['the big frame', 'the small frame', 'the bottom frame'];
 /** Wood + mat around each picture, in room px. */
 export const FRAME_BORDER = 12;
 /** Inside each frame, where a pinned keepsake goes. */

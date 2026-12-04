@@ -11,7 +11,7 @@
  */
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { suggestSteps } from '@/ai/rusty';
 import { completeTask, letGo, makeSmaller, notYet, reopenTask, reschedule } from '@/data/actions';
@@ -28,6 +28,9 @@ import { MilestoneReady } from './MilestoneReady';
 import { Button, Card, Chip, ChipRow, Eyebrow, ProgressBar, Row, RustyAvatar, T, tap } from './ui';
 
 type Stage = 'ask' | 'done' | 'ladder' | 'when' | 'smaller';
+
+/** secondary text on the apricot card (6:1) */
+const ON_HERO = '#3B2B22';
 
 export function CheckinCard({
   task,
@@ -67,18 +70,19 @@ export function CheckinCard({
   };
 
   return (
-    // Peach with an orange edge so it stands apart from hobby cards (heuristic eval #34).
-    <Card style={{ gap: space.md, backgroundColor: colors.bubbleRusty, borderColor: colors.action, borderWidth: 1.5 }}>
+    // Rusty's check-in is the hero of the screen: bright apricot, dark text (8:1),
+    // a black "Did it" and a white "Not yet" (heuristic eval #34: it must stand apart).
+    <Card style={{ gap: space.md, backgroundColor: colors.hero, borderColor: colors.heroDeep, borderWidth: 0 }}>
       <Row gap={space.md} style={{ alignItems: 'flex-start' }}>
         <RustyAvatar pose={stage === 'done' ? 'celebrate' : stage === 'ask' ? 'think' : 'idle'} size={compact ? 48 : 60} />
         <View style={{ flex: 1, gap: space.xs }}>
-          <Eyebrow>Rusty’s check-in · your paw promise</Eyebrow>
+          <Eyebrow color={colors.ink}>Rusty’s check-in</Eyebrow>
           {stage === 'done' ? (
             <>
               <T v="title2">Step done! I’m doing a little dance.</T>
               {milestone && count.total > 0 && (
                 <>
-                  <T v="caption">{milestone.title}</T>
+                  <T v="caption" color={ON_HERO}>{milestone.title}</T>
                   <ProgressBar done={count.done} total={count.total} label={ofCount(count)} />
                 </>
               )}
@@ -86,10 +90,10 @@ export function CheckinCard({
           ) : stage === 'ask' ? (
             <>
               <T v="title2">{checkinQuestion(task.title)}</T>
-              <T v="caption">
+              <T v="caption" color={ON_HERO}>
+                {/* less to read: the milestone shows on the next screen; on a hobby's own page the hobby is implied */}
                 {[
-                  hobby?.name,
-                  milestone && !milestone.deletedAt ? `toward “${milestone.title}”` : null,
+                  compact ? null : hobby?.name,
                   plannedFor(task.dueAt, task.timed),
                   task.minutes ? `${task.minutes} min` : null,
                 ]
@@ -109,18 +113,20 @@ export function CheckinCard({
 
       {stage === 'ask' && (
         <Row>
-          <Button full={false} style={{ flex: 1 }} onPress={didIt}>
+          <Button full={false} style={{ flex: 1 }} variant="dark" onPress={didIt}>
             Did it
           </Button>
-          <Button full={false} style={{ flex: 1 }} variant="secondary" onPress={notYetPressed}>
+          <Button full={false} style={{ flex: 1 }} variant="light" onPress={notYetPressed}>
             Not yet
           </Button>
         </Row>
       )}
       {stage === 'ask' && !compact && (
-        <Button variant="tertiary" small onPress={() => router.push({ pathname: '/chat', params: { about: task.id } })}>
-          Talk to Rusty
-        </Button>
+        <Pressable onPress={() => router.push({ pathname: '/chat', params: { about: task.id } })} accessibilityRole="button" hitSlop={8} style={{ alignSelf: 'center', minHeight: 36, justifyContent: 'center' }}>
+          <T v="headline" color={colors.ink} style={{ textDecorationLine: 'underline' }}>
+            Talk to Rusty
+          </T>
+        </Pressable>
       )}
 
       {stage === 'done' && milestone && !milestone.doneAt && count.total > 0 && count.done === count.total && (
@@ -137,7 +143,7 @@ export function CheckinCard({
             full={false}
             small
             style={{ flex: 1 }}
-            variant="tertiary"
+            variant="light"
             onPress={() => {
               reopenTask(task.id);
               showToast(`“${task.title}” is open again.`);
@@ -190,7 +196,7 @@ export function CheckinCard({
       {stage === 'smaller' && (
         <ChipRow>
           {smaller === null ? (
-            <T v="caption">Rusty is thinking…</T>
+            <T v="caption" color={ON_HERO}>Rusty is thinking…</T>
           ) : (
             smaller.map((s) => (
               <Chip
@@ -208,7 +214,7 @@ export function CheckinCard({
         </ChipRow>
       )}
       {stage !== 'ask' && stage !== 'done' && (
-        <Button variant="tertiary" small onPress={() => setStage('ask')}>
+        <Button variant="light" small onPress={() => setStage('ask')}>
           Never mind
         </Button>
       )}
@@ -219,7 +225,7 @@ export function CheckinCard({
 /** Shown in place of a check-in when nothing is due. */
 export function NothingDueCard({ onPlan }: { onPlan: () => void }) {
   return (
-    <Card style={{ gap: space.md, backgroundColor: '#FFF9F3' }}>
+    <Card style={{ gap: space.md }}>
       <Row gap={space.md}>
         <RustyAvatar pose="sleep" size={56} />
         <View style={{ flex: 1 }}>

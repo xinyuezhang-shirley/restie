@@ -5,7 +5,7 @@
 import { cancelCheckin, scheduleCheckin } from '@/lib/notifications';
 import { addDays, dayKey, now, resolveWhen, uuid, type WhenChoice } from '@/lib/time';
 
-import { milestoneCount, milestonesOf, progressOf } from './selectors';
+import { milestoneCount, milestonesOf, progressOf, wallOf } from './selectors';
 import { alive, patch, patchMind, put, remove, showToast, useStore } from './store';
 import type { Hobby, HobbyIcon, Keepsake, Milestone, Substep, Task } from './types';
 
@@ -78,14 +78,22 @@ export function setHobbyStatus(id: string, status: Hobby['status']) {
   }
 }
 
-export function deleteHobby(id: string) {
+/** Soft-deletes the hobby with its milestones and steps; returns an undo. */
+export function deleteHobby(id: string): () => void {
   const s = useStore.getState();
-  for (const t of alive(s.tasks)) if (t.hobbyId === id) {
+  const tasks = alive(s.tasks).filter((t) => t.hobbyId === id);
+  const milestones = alive(s.milestones).filter((m) => m.hobbyId === id);
+  for (const t of tasks) {
     remove('tasks', t.id);
     void cancelCheckin(t.id);
   }
-  for (const m of alive(s.milestones)) if (m.hobbyId === id) remove('milestones', m.id);
+  for (const m of milestones) remove('milestones', m.id);
   remove('hobbies', id);
+  return () => {
+    patch('hobbies', id, { deletedAt: null });
+    for (const m of milestones) patch('milestones', m.id, { deletedAt: null });
+    for (const t of tasks) patch('tasks', t.id, { deletedAt: null });
+  };
 }
 
 /* -------------------------------------------------------------- milestones */
@@ -437,15 +445,45 @@ export function addKeepsake(input: KeepsakeInput): Keepsake {
   return k;
 }
 
-/** Rusty's wall has three frames; pinning a fourth unpins the oldest pin. */
+/**
+ * Rusty's wall has three frames, each holding one keepsake you chose for it.
+ * `hangInFrame(1, id)` puts a keepsake in the second frame (moving it if it
+ * hung elsewhere); `hangInFrame(1, null)` takes that one down. The keepsakes'
+ * `pinned` flags follow the wall.
+ */
+export function hangInFrame(slot: number, id: string | null) {
+  const s = useStore.getState();
+  const wall = wallOf(s).map((k) => k?.id ?? null);
+  if (id) for (let i = 0; i < wall.length; i++) if (wall[i] === id) wall[i] = null;
+  wall[slot] = id;
+  setWall(wall);
+}
+
+/** Put the whole wall back (Undo). */
+export function setWall(wall: (string | null)[]) {
+  const on = new Set(wall.filter(Boolean));
+  for (const k of alive(useStore.getState().keepsakes)) if (k.pinned !== on.has(k.id)) patch('keepsakes', k.id, { pinned: on.has(k.id) });
+  patchMind({ wall });
+}
+
+/** Pin: into the first empty frame (all full: replaces the one hung longest ago). Unpin: take it down. */
 export function pinKeepsake(id: string, pinned: boolean) {
-  if (pinned) {
-    const pins = alive(useStore.getState().keepsakes)
-      .filter((k) => k.pinned && k.id !== id)
-      .sort((a, b) => a.updatedAt.localeCompare(b.updatedAt));
-    if (pins.length >= 3) patch('keepsakes', pins[0].id, { pinned: false });
+  const s = useStore.getState();
+  const wall = wallOf(s).map((k) => k?.id ?? null);
+  const at = wall.indexOf(id);
+  if (!pinned) {
+    if (at >= 0) wall[at] = null;
+    return setWall(wall);
   }
-  patch('keepsakes', id, { pinned });
+  if (at >= 0) return;
+  const empty = wall.indexOf(null);
+  if (empty >= 0) wall[empty] = id;
+  else {
+    // the oldest pin makes room
+    const oldest = [0, 1, 2].sort((a, b) => (s.keepsakes[wall[a]!]?.updatedAt ?? '').localeCompare(s.keepsakes[wall[b]!]?.updatedAt ?? ''))[0];
+    wall[oldest] = id;
+  }
+  setWall(wall);
 }
 
 export function updateKeepsake(id: string, changes: Partial<Keepsake>) {

@@ -47,16 +47,20 @@ export default function RustySheet() {
             tap();
             router.replace('/chat');
           }}
-          style={({ pressed }) => [styles.talk, pressed && { backgroundColor: '#FFD3BB' }]}
+          style={({ pressed }) => [styles.talk, pressed && { backgroundColor: '#3A322D' }]}
         >
           <View style={styles.talkIcon}>
-            <Icon name="chat" color={colors.white} />
+            <Icon name="chat" color={colors.ink} />
           </View>
           <View style={{ flex: 1 }}>
-            <T v="headline">Talk to Rusty</T>
-            <T v="caption">Get unstuck, plan, or just chat</T>
+            <T v="headline" color={colors.white}>
+              Talk to Rusty
+            </T>
+            <T v="caption" color="#D9D0C8">
+              Get unstuck, plan, or just chat
+            </T>
           </View>
-          <Icon name="right" size={CHEVRON} color={colors.actionText} />
+          <Icon name="right" size={CHEVRON} color={colors.white} />
         </Pressable>
 
         <OptionRow title="Log a step" meta="Mark something you did as done" onPress={() => router.replace('/log')} />
@@ -109,10 +113,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: space.md,
     minHeight: 64,
+    // the main action: a black block (the strongest thing in the sheet)
     borderRadius: radius.input,
-    backgroundColor: colors.bubbleRusty,
-    borderWidth: 1.5,
-    borderColor: colors.action,
+    backgroundColor: colors.ink,
     paddingHorizontal: space.lg,
     paddingVertical: space.md,
   },

@@ -89,7 +89,7 @@ export default function KeepsakeDetail() {
         <Button
           full={false}
           small
-          variant="tertiary"
+          variant="danger"
           icon="trash"
           style={{ flex: 1 }}
           onPress={() => {

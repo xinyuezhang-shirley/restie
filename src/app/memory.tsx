@@ -34,7 +34,7 @@ export default function Memory() {
         </>
       }
     >
-      <View style={{ backgroundColor: '#FFEBD8', borderRadius: 999, padding: space.md, marginTop: space.lg }}>
+      <View style={{ backgroundColor: colors.muted, borderRadius: 999, padding: space.md, marginTop: space.lg }}>
         <RustyPuppet pose="cheer" size={230} accessibilityLabel="Rusty cheering" />
       </View>
       <Eyebrow>{didIt ? 'You’re back!' : 'Every bit counts'}</Eyebrow>

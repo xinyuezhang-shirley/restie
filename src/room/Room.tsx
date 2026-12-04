@@ -32,7 +32,7 @@ import { colors, fonts, shadows, space } from '@/theme/tokens';
 import { remeasureTarget, tutorialEvent, useTutorialTarget } from '@/tutorial/tutorial';
 import { useSky, type Condition, type Phase } from '@/world/world';
 
-import { BED, BED_RIM, BOARD, CLOCK, DOOR, FRAME_SLOTS, FRAMES, FRAMES_AREA, GLASS, HOME_ORDER, HOMES, IMG, NOTES, OBJECT_ASPECT } from './layout';
+import { BED, BED_RIM, BOARD, CLOCK, DOOR, FRAME_NAMES, FRAMES, FRAMES_AREA, GLASS, HOME_ORDER, HOMES, IMG, NOTES, OBJECT_ASPECT } from './layout';
 import { BED_RIM_DAY, BED_RIM_NIGHT, OBJECTS, ROOM_DAY, ROOM_NIGHT } from './objects';
 import { lightFor, NIGHT, roomWash, StormFlash, SunPatch, WindowView } from './Sky';
 
@@ -54,7 +54,8 @@ interface Props {
   homes: Partial<Record<HobbyIcon, 1 | 2 | 3>>;
   /** Rusty's drawing (kept by you) for a hobby with no built-in object: stands in the "other" spot */
   otherArt?: string | null;
-  pinned: Keepsake[];
+  /** what hangs in each frame (null = empty) */
+  wall: (Keepsake | null)[];
   news: 'checkin' | 'skip' | null;
   onHobbies: () => void;
   onTodos: () => void;
@@ -159,29 +160,37 @@ export function Room(p: Props) {
       {/* his bed: tap for a nap */}
       <Hotspot style={box(k, BED.x, BED.y, BED.w, BED.h)} a11y="Rusty's bed: send him for a nap" onPress={() => p.brain.goToBed()} />
 
-      {/* the keepsake frames: bigger than the painted ones (which they cover),
-          lit like the room, with a soft glow so they read as tappable */}
-      {FRAMES.map((f, i) => (
-        <View key={`frame-${i}`} pointerEvents="none" style={[box(k, f.x, f.y, f.w, f.h), styles.frame, { borderWidth: 5 * k }, light ? { filter: light } : null]}>
-          <View style={[styles.frameMat, { margin: 2 * k }]} />
-        </View>
-      ))}
-      {/* pinned keepsakes in the frames */}
-      {p.pinned.slice(0, 3).map((ks, i) => {
-        const f = FRAME_SLOTS[i];
+      {/* the keepsake frames: bigger than the painted ones (which they cover), lit
+          like the room, with a soft glow. Each frame is its own button: it opens up
+          close, and you choose what hangs in it (round 2 feedback). */}
+      {FRAMES.map((f, i) => {
+        const ks = p.wall[i];
         return (
-          // Each framed keepsake opens full size (eval #23: they're small on the wall).
           <Pressable
-            key={ks.id}
+            key={`frame-${i}`}
             accessibilityRole="button"
-            accessibilityLabel={`Keepsake on the wall: ${ks.caption}. Open it`}
+            accessibilityLabel={ks ? `${FRAME_NAMES[i]}: ${ks.caption}. Open it up close` : `Empty frame, ${FRAME_NAMES[i]}. Choose a keepsake for it`}
             onPress={() => {
               tap();
-              router.push(`/keepsake/${ks.id}`);
+              router.push({ pathname: '/frame', params: { slot: String(i) } });
             }}
-            style={[box(k, f.x, f.y, f.w, f.h), { backgroundColor: '#FFF7E7', padding: 2 * k, zIndex: 4 }, light ? { filter: light } : null]}
+            style={({ pressed }) => [
+              box(k, f.x, f.y, f.w, f.h),
+              styles.frame,
+              { borderWidth: Math.max(1, 1.6 * k), padding: 7 * k, zIndex: 4 },
+              light ? { filter: light } : null,
+              pressed && { transform: [{ scale: 1.05 }] },
+            ]}
           >
-            <KeepsakeImage keepsake={ks} style={{ width: '100%', height: '100%' }} />
+            <View style={[styles.frameMat, { borderWidth: Math.max(1, 1.2 * k), padding: ks ? 3 * k : 0 }, ks && { backgroundColor: '#FFF7E7' }]}>
+              {ks ? (
+                <KeepsakeImage keepsake={ks} style={{ width: '100%', height: '100%' }} />
+              ) : (
+                <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+                  <Icon name="plus" size={Math.max(14, 34 * k)} color="rgba(110,70,35,0.38)" />
+                </View>
+              )}
+            </View>
           </Pressable>
         );
       })}
@@ -218,7 +227,7 @@ export function Room(p: Props) {
         target={framesTarget}
         style={box(k, FRAMES_AREA.x, FRAMES_AREA.y, FRAMES_AREA.w, FRAMES_AREA.h)}
         label="Keepsakes"
-        a11y="Picture frames: open keepsakes"
+        a11y="All keepsakes"
         onPress={p.onKeepsakes}
       />
       <Hotspot style={box(k, DOOR.x, DOOR.y, DOOR.w, DOOR.h)} a11y="Door: Rusty's walks" onPress={p.onDoor} />
@@ -248,7 +257,8 @@ export function Room(p: Props) {
               top={r.y - BOARD.y}
               w={r.w}
               h={r.h}
-              color={n === 'hobbies' ? colors.noteYellow : colors.notePurple}
+              color={n === 'hobbies' ? colors.noteHobbies : colors.noteTodos}
+              pinColor={n === 'hobbies' ? colors.action : colors.matchaDeep}
               rotate={r.rotate}
               title={n === 'hobbies' ? 'Hobbies' : 'To-dos'}
               sub={n === 'hobbies' ? `${p.hobbyCount} growing` : `${p.stepCount} open`}
@@ -316,7 +326,11 @@ export function Room(p: Props) {
           hitSlop={10}
           // anchored to the top of his head (follows him when he stands, curls up…),
           // up and to the left so it never covers his face or the easel
-          style={{ position: 'absolute', left: -puppetSize * 0.2 - 30, top: -puppetSize * 0.06 }}
+          style={[
+            { position: 'absolute', top: -puppetSize * 0.06 },
+            // near the left wall it would hang off the screen: put it on his other side
+            spotAt(p.brain.spot).x < 0.25 ? { left: puppetSize * 0.62 } : { left: -puppetSize * 0.2 - 30 },
+          ]}
         >
           {p.news ? (
             <Animated.View style={[styles.news, { position: 'relative' }, pulseStyle]}>
@@ -359,7 +373,7 @@ function Subtitle({ text, k }: { text: string; k: number }) {
   }, [text, shown, o]);
   const style = useAnimatedStyle(() => ({ opacity: o.value }));
   return (
-    <Animated.View pointerEvents="none" accessibilityLiveRegion="polite" style={[box(k, 40, 92, IMG.w - 80, 110), styles.subtitleWrap, style]}>
+    <Animated.View pointerEvents="none" accessibilityLiveRegion="polite" style={[box(k, 40, BOARD.y / 2 - 55, IMG.w - 80, 110), styles.subtitleWrap, style]}>
       {/* on a soft pill so it reads on the dark night wall too */}
       <View style={styles.subtitlePill}>
         <Text style={styles.subtitle} numberOfLines={2}>
@@ -571,6 +585,7 @@ function BoardNote({
   w,
   h,
   color,
+  pinColor,
   rotate,
   title,
   sub,
@@ -582,6 +597,7 @@ function BoardNote({
   w: number;
   h: number;
   color: string;
+  pinColor: string;
   rotate: string;
   title: string;
   sub: string;
@@ -608,8 +624,8 @@ function BoardNote({
         },
       ]}
     >
-      <View style={styles.pin} />
-      <Text style={{ fontFamily: fonts.heading, fontSize: Math.max(13, 30 * k), color: colors.ink }}>{title}</Text>
+      <View style={[styles.pin, { backgroundColor: pinColor }]} />
+      <Text numberOfLines={1} style={{ fontFamily: fonts.bodyBold, fontSize: Math.max(12, 27 * k), letterSpacing: -0.2, color: colors.ink }}>{title}</Text>
       <Text style={{ fontFamily: fonts.bodyBold, fontSize: Math.max(10, 20 * k), color: colors.ink, marginTop: 4 * k }}>{sub}</Text>
     </Pressable>
   );
@@ -660,17 +676,19 @@ function SpeechBubble({
 
 const styles = StyleSheet.create({
   // wood frame with a soft warm halo around it: reads as "tap me" without a box
+  // crisp wood like the painting's furniture: a dark outline, honey wood, a
+  // dark inner edge and a small sharp shadow (a soft glow made them look fuzzy)
   frame: {
     position: 'absolute',
-    borderColor: '#B98250',
-    backgroundColor: '#C99460',
-    borderRadius: 3,
-    shadowColor: '#FFC978',
-    shadowOpacity: 0.75,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 0 },
+    borderColor: '#5E3A1E',
+    backgroundColor: '#C2894F',
+    borderRadius: 2,
+    shadowColor: '#2A170B',
+    shadowOpacity: 0.35,
+    shadowRadius: 2,
+    shadowOffset: { width: 0, height: 2 },
   },
-  frameMat: { flex: 1, backgroundColor: '#F4E6CF', borderWidth: 1, borderColor: 'rgba(110,70,35,0.35)' },
+  frameMat: { flex: 1, backgroundColor: '#F4E6CF', borderColor: '#6E4526', overflow: 'hidden' },
   // dim warm halo + a faint light edge: "this is a thing you can tap"
   glow: {
     backgroundColor: 'rgba(255,246,226,0.14)',
@@ -704,11 +722,19 @@ const styles = StyleSheet.create({
     paddingVertical: space.xs,
     ...shadows.soft,
   },
-  signTitle: { fontFamily: fonts.heading, fontSize: 12, lineHeight: 16, color: colors.ink, textAlign: 'center' },
+  signTitle: { fontFamily: fonts.bodyExtra, fontSize: 12, lineHeight: 16, color: colors.ink, textAlign: 'center' },
   signSub: { fontFamily: fonts.bodyBold, fontSize: 10, lineHeight: 14, color: colors.inkSoft, textAlign: 'center' },
   subtitleWrap: { justifyContent: 'center', alignItems: 'center' },
-  subtitle: { fontFamily: fonts.body, fontStyle: 'italic', fontSize: 14, lineHeight: 19, color: '#6B4A33', textAlign: 'center' },
-  subtitlePill: { maxWidth: '100%', paddingHorizontal: 12, paddingVertical: 4, borderRadius: 999, backgroundColor: 'rgba(255,248,236,0.82)' },
+  subtitle: { fontFamily: fonts.italic, fontSize: 15, lineHeight: 20, color: colors.ink, textAlign: 'center' },
+  // halfway between the top of the room and the board; a frosted pill so it reads on the night wall too
+  subtitlePill: {
+    maxWidth: '100%',
+    paddingHorizontal: 14,
+    paddingVertical: 5,
+    borderRadius: 999,
+    backgroundColor: 'rgba(255,255,255,0.93)',
+    ...shadows.soft,
+  },
   contact: { position: 'absolute', borderRadius: 999, backgroundColor: 'rgba(95,58,28,0.22)' },
   news: {
     position: 'absolute',
@@ -723,7 +749,7 @@ const styles = StyleSheet.create({
     ...shadows.soft,
   },
   talk: { position: 'relative', backgroundColor: colors.white, borderColor: colors.action },
-  newsText: { color: colors.white, fontFamily: fonts.bodyExtra, fontSize: 18, lineHeight: 22 },
+  newsText: { color: colors.ink, fontFamily: fonts.bodyExtra, fontSize: 18, lineHeight: 22 },
   hotLabelWrap: { position: 'absolute', left: -60, right: -60, alignItems: 'center' },
   labelBelow: { top: '100%', marginTop: 7 },
   labelTop: { top: 6 },
@@ -732,7 +758,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 4,
     borderRadius: 999,
-    backgroundColor: 'rgba(255,252,246,0.94)',
+    backgroundColor: 'rgba(255,255,255,0.95)',
     ...shadows.soft,
   },
   hotLabelText: { fontFamily: fonts.bodyBold, fontSize: 13, lineHeight: 18, color: colors.ink },

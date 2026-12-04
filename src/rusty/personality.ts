@@ -46,6 +46,16 @@ export const lines = {
   holdHint: ['psst… tap the ! next to me (or hold me). I have something to ask you.', 'hold me for a sec? I wanted to check in.'],
   woken: ['mm? …oh, it’s you. hi.', '*yawns very big* I was only resting my eyes.', 'I was dreaming about fish. hi.'],
   celebrate: ['you did it! I’m doing a little dance.', 'look at you go. that’s a real step.', 'yay! another one for the wall.'],
+  /** the celebration screen after a step (big moment: he's loud about it) */
+  cheer: [
+    'meow meow! you did it!',
+    'mrrrp! that’s a real step!',
+    'MEOW. I’m so proud I could knock something off a shelf.',
+    'you did it! meow! I’m doing my happy dance.',
+    'meow! tail is up. that means very good.',
+  ],
+  /** …and when it finishes a whole milestone */
+  cheerMilestone: ['MEOW MEOW! a whole milestone!', 'a milestone?! I need to run around the room. meow!', 'meow! we’re putting this one on the wall.'],
   missing: ['no rush. I kept your spot warm.', 'hi again. we can start with something tiny.', 'it’s been a while — no pressure at all.'],
   trip: [
     { caption: 'A smooth pebble from the creek', line: 'I went on a walk and found this pebble. it looks like a bread roll. it’s yours now.' },

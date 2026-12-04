@@ -144,7 +144,7 @@ export function MilestoneReady({
   }
 
   return (
-    <Card style={{ gap: space.md, backgroundColor: '#FFF9F3' }}>
+    <Card style={{ gap: space.md }}>
       <Row gap={space.md} style={{ alignItems: 'flex-start' }}>
         <RustyAvatar pose="think" size={52} />
         <View style={{ flex: 1, gap: space.xs }}>

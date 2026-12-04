@@ -38,6 +38,8 @@ import { rustyBus } from '@/rusty/brain';
 import { forgetNote, noticedOf, remember, restoreNote } from '@/rusty/knows';
 import { rustyNow } from '@/rusty/now';
 import { colors, fonts, radius, space } from '@/theme/tokens';
+import { pick } from '@/rusty/personality';
+import { projectToday } from '@/rusty/project';
 
 /** When you came from a step ("Talk to Rusty" on a check-in): the usual reasons it's stuck. */
 const ABOUT_STARTERS = ['It feels too big', 'No time today', 'I don’t feel like it'];
@@ -56,14 +58,16 @@ function openerFor(name: string): string {
   const s = useStore.getState();
   const hi = `Hi${name ? ` ${name}` : ''}!`;
   const doing = Date.now() - rustyNow.at < 30 * 60_000 ? rustyNow.doing.replace(/^Rusty is /, '').replace(/\.$/, '') : '';
-  const me = doing ? ` I was just ${doing}.` : '';
+  // his own project of the day, half the time (he's a roommate with a life, not a help desk)
+  const proj = projectToday(alive(s.hobbies).map((h) => h.icon));
+  const me = Math.random() < 0.5 ? ` ${proj.says.charAt(0).toUpperCase()}${proj.says.slice(1)}` : doing ? ` I was just ${doing}.` : '';
   const time = noticedOf(s).find((n) => n.id === 'time');
   const h = new Date().getHours();
   const bucket = h >= 5 && h < 12 ? 'morning' : h < 17 ? 'afternoon' : h < 22 ? 'evening' : 'late at night';
   const yours = time?.text.endsWith(bucket) ? ` It’s ${bucket === 'late at night' ? 'late' : `the ${bucket}`}, your usual hobby time.` : '';
   const due = checkinOf(s);
   const today = due ? ` “${due.title}” is on today’s list, no pressure.` : '';
-  return `${hi}${me}${yours}${today} What’s up?`;
+  return `${hi.replace(/^Hi/, pick(['Hi', 'Mrrp, hi', 'Meow! Hi', 'Hi hi']))}${me}${yours}${today} What’s up?`;
 }
 
 export default function Chat() {
@@ -284,7 +288,7 @@ export default function Chat() {
           returnKeyType="send"
           accessibilityLabel="Message to Rusty"
         />
-        <IconButton name="send" label="Send" onPress={() => send(input)} color={colors.white} bg={input.trim() ? colors.action : '#F7B79A'} />
+        <IconButton name="send" label="Send" onPress={() => send(input)} color={input.trim() ? colors.ink : colors.disabledText} bg={input.trim() ? colors.action : colors.disabled} />
       </View>
       <BottomNav active="index" />
     </KeyboardAvoidingView>
@@ -635,7 +639,7 @@ const styles = StyleSheet.create({
     minHeight: 46,
     maxHeight: 120,
     borderRadius: radius.input + 6,
-    backgroundColor: colors.muted,
+    backgroundColor: colors.card,
     paddingHorizontal: space.lg,
     paddingTop: space.md,
     paddingBottom: space.md,
@@ -643,6 +647,6 @@ const styles = StyleSheet.create({
     fontSize: 17,
     color: colors.ink,
     borderWidth: 1.5,
-    borderColor: colors.border,
+    borderColor: colors.field,
   },
 });

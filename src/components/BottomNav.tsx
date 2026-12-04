@@ -15,7 +15,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { checkinOf } from '@/data/selectors';
 import { useDerived } from '@/data/store';
-import { colors, fonts, shadows, space } from '@/theme/tokens';
+import { colors, fonts, space } from '@/theme/tokens';
 
 import { Icon, type IconName } from './Icon';
 
@@ -37,7 +37,7 @@ export const TabBarButton = forwardRef<
   ComponentRef<typeof Pressable>,
   PressableProps & { icon: IconName; label: string; dot?: boolean; isFocused?: boolean }
 >(function TabBarButton({ icon, label, dot, isFocused, onPress, ...rest }, ref) {
-  const color = isFocused ? colors.action : colors.inkSoft;
+  const color = isFocused ? colors.ink : colors.inkSoft;
   return (
     <Pressable
       ref={ref}
@@ -51,7 +51,7 @@ export const TabBarButton = forwardRef<
       accessibilityLabel={dot ? `${label}, Rusty has a check-in` : label}
       style={tabStyles.tab}
     >
-      <View>
+      <View style={[tabStyles.pill, isFocused && { backgroundColor: colors.action }]}>
         <Icon name={icon} color={color} />
         {dot && <View style={tabStyles.dot} />}
       </View>
@@ -87,13 +87,14 @@ export function BottomNav({ active }: { active: TabKey }) {
 export const tabStyles = StyleSheet.create({
   bar: {
     flexDirection: 'row',
-    backgroundColor: colors.whiteSoft,
-    borderTopWidth: 1,
-    borderTopColor: colors.border,
+    backgroundColor: colors.card,
+    // a hairline instead of a shadow, like the iOS tab bar
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: '#D9D2C7',
     paddingTop: space.sm,
-    ...shadows.soft,
   },
   tab: { flex: 1, alignItems: 'center', gap: 2, minHeight: 48, justifyContent: 'center' },
-  label: { fontFamily: fonts.bodySemi, fontSize: 12, lineHeight: 16 },
-  dot: { position: 'absolute', right: -4, top: -2, width: 9, height: 9, borderRadius: 5, backgroundColor: colors.action, borderWidth: 1.5, borderColor: colors.whiteSoft },
+  label: { fontFamily: fonts.bodyBold, fontSize: 12, lineHeight: 16 },
+  pill: { width: 56, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
+  dot: { position: 'absolute', right: 8, top: 2, width: 9, height: 9, borderRadius: 5, backgroundColor: colors.action, borderWidth: 1.5, borderColor: colors.whiteSoft },
 });

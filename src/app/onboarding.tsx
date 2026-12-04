@@ -8,6 +8,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { hobbyChoices, hobbyIcons, iconFor } from '@/assets';
+import { Icon } from '@/components/Icon';
 import { Button, Field, Row, Screen, T, tap } from '@/components/ui';
 import { createHobby } from '@/data/actions';
 import { seedDemo } from '@/data/seed';
@@ -27,7 +28,7 @@ export default function Onboarding() {
   const [name, setName] = useState(useStore.getState().profile.name);
   const [picked, setPicked] = useState<string[]>([]);
   const [other, setOther] = useState('');
-  const { width } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
   const w = Math.min(width, 440);
   const idx = ORDER.indexOf(step);
 
@@ -51,27 +52,36 @@ export default function Onboarding() {
 
   if (step === 'welcome') {
     return (
+      // cream page like the rest of the app; orange is the accent (an orange
+      // page hid Rusty, who is orange too)
       <Screen
         footer={
           <>
-            <Button onPress={() => setStep('name')}>Let’s begin</Button>
+            <Button onPress={() => setStep('name')}>
+              Let’s begin
+            </Button>
             <Button variant="tertiary" small onPress={demo}>
               Explore with demo data (Sam)
             </Button>
           </>
         }
-        contentStyle={{ alignItems: 'center', paddingTop: space.xxl }}
+        contentStyle={{ alignItems: 'center', paddingTop: space.xl }}
       >
-        <T v="display" center style={{ fontSize: 34, lineHeight: 40 }}>
-          Welcome to{'\n'}
-          <T v="display" color={colors.actionText} style={{ fontSize: 44, lineHeight: 52 }}>
+        <T v="display" center style={{ fontSize: 30, lineHeight: 36 }}>
+          Welcome to
+        </T>
+        <View style={styles.brand}>
+          <T v="display" color={colors.ink} style={{ fontSize: 48, lineHeight: 56 }}>
             Restie
           </T>
-        </T>
+        </View>
         <T v="body" center color={colors.inkSoft} style={{ maxWidth: 300 }}>
           Make time for what matters, with a little companion who grows alongside you, one hobby at a time.
         </T>
-        <RustyPuppet pose="wave" size={Math.min(w * 0.78, 320)} accessibilityLabel="Rusty waving hello" />
+        {/* sized to the screen's height too, so he's never cut off by the buttons */}
+        <View style={[styles.hello, { width: Math.min(w * 0.72, height * 0.34, 300), height: Math.min(w * 0.72, height * 0.34, 300) }]}>
+          <RustyPuppet pose="wave" size={Math.min(w * 0.72, height * 0.34, 300) * 0.92} accessibilityLabel="Rusty waving hello" />
+        </View>
       </Screen>
     );
   }
@@ -82,9 +92,10 @@ export default function Onboarding() {
         <View style={styles.progressWrap}>
           {back && (
             <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={back} hitSlop={10} style={{ paddingRight: space.md }}>
-              <T v="headline" color={colors.actionText}>
-                ‹ Back
-              </T>
+              <Row gap={2}>
+                <Icon name="back" color={colors.ink} />
+                <T v="headline">Back</T>
+              </Row>
             </Pressable>
           )}
           <View style={styles.progress} accessibilityLabel={`Step ${idx} of 3`}>
@@ -236,19 +247,22 @@ function Perm({
 
 const styles = StyleSheet.create({
   progressWrap: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: space.lg, height: 52 },
-  progress: { flex: 1, height: 6, borderRadius: 3, backgroundColor: colors.border, overflow: 'hidden' },
+  progress: { flex: 1, height: 6, borderRadius: 3, backgroundColor: colors.track, overflow: 'hidden' },
   progressFill: { height: 6, backgroundColor: colors.action, borderRadius: 3 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md },
   tile: {
     aspectRatio: 0.95,
     borderRadius: radius.card,
     backgroundColor: colors.card,
-    borderWidth: 2,
-    borderColor: colors.border,
+    borderWidth: 1.5,
+    borderColor: colors.field,
     alignItems: 'center',
     justifyContent: 'center',
     gap: space.sm,
   },
-  tileOn: { borderColor: colors.action, backgroundColor: '#FFF1E6' },
+  tileOn: { borderColor: colors.outline, borderWidth: 2.5, backgroundColor: colors.muted },
+  // "Restie" on a white sticker, tilted a little
+  hello: { borderRadius: 999, backgroundColor: colors.muted, alignItems: 'center', justifyContent: 'flex-end', marginTop: space.sm },
+  brand: { backgroundColor: colors.action, borderRadius: 22, paddingHorizontal: space.xl, paddingTop: 4, transform: [{ rotate: '-3deg' }], marginTop: -space.xs },
   perm: { backgroundColor: colors.card, borderRadius: radius.card, padding: space.lg, gap: space.sm, borderWidth: 1, borderColor: colors.border },
 });

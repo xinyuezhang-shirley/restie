@@ -37,7 +37,7 @@ export function Toast() {
             hitSlop={12}
             style={({ pressed }) => [s.undo, pressed && { opacity: 0.7 }]}
           >
-            <T v="headline" color="#FFD2B8">
+            <T v="headline" color={colors.peach}>
               Undo
             </T>
           </Pressable>
@@ -61,6 +61,6 @@ const s = StyleSheet.create({
     maxWidth: 520,
     ...shadows.float,
   },
-  undo: { paddingHorizontal: 10, minHeight: 36, justifyContent: 'center', borderRadius: 10, borderWidth: 1.5, borderColor: '#FFD2B8' },
+  undo: { paddingHorizontal: 10, minHeight: 36, justifyContent: 'center', borderRadius: 10, borderWidth: 1.5, borderColor: colors.peach },
   check: { width: 25, height: 25, borderRadius: 13, backgroundColor: colors.done, alignItems: 'center', justifyContent: 'center' },
 });

@@ -28,7 +28,7 @@ import { openTasks, skipSuggestionOf } from '@/data/selectors';
 import { alive, showToast, useDerived } from '@/data/store';
 import type { Task } from '@/data/types';
 import { addDays, dayKey, isSameDay, startOfDay } from '@/lib/time';
-import { colors, radius, space } from '@/theme/tokens';
+import { colors, fonts, radius, space } from '@/theme/tokens';
 
 type Mode = 'day' | 'week' | 'month';
 type Editing = Task | { new: true; day: Date } | null;
@@ -81,7 +81,7 @@ export default function Todos() {
       <View style={{ gap: space.sm }}>
         <Row gap={space.xs}>
           <Pressable accessibilityRole="button" accessibilityLabel="Previous day" onPress={() => go(addDays(day, -1))} hitSlop={8} style={styles.arrow}>
-            <Icon name="back" size={22} color={colors.actionText} />
+            <Icon name="back" size={20} color={colors.ink} />
           </Pressable>
           <Pressable
             accessibilityRole="button"
@@ -101,7 +101,7 @@ export default function Todos() {
             </Row>
           </Pressable>
           <Pressable accessibilityRole="button" accessibilityLabel="Next day" onPress={() => go(addDays(day, 1))} hitSlop={8} style={styles.arrow}>
-            <Icon name="right" size={22} color={colors.actionText} />
+            <Icon name="right" size={20} color={colors.ink} />
           </Pressable>
         </Row>
         {cal && (
@@ -123,7 +123,7 @@ export default function Todos() {
                 }}
                 style={[styles.segBtn, mode === m && styles.segOn]}
               >
-                <T v="label" color={mode === m ? colors.white : colors.ink}>
+                <T v="label" style={mode === m ? { fontFamily: fonts.bodyExtra } : null}>
                   {m[0].toUpperCase() + m.slice(1)}
                 </T>
               </Pressable>
@@ -147,35 +147,39 @@ export default function Todos() {
       {mode === 'day' && (
         <>
           {skip && isToday && (
-            <Card style={{ gap: space.md, backgroundColor: '#FFF9F3' }}>
+            // Rusty speaking = his apricot card (same as his check-ins)
+            <Card style={{ gap: space.md, backgroundColor: colors.hero, borderWidth: 0 }}>
               <Row gap={space.md} style={{ alignItems: 'flex-start' }}>
                 <RustyAvatar pose="think" size={56} />
                 <View style={{ flex: 1, gap: space.xs }}>
-                  <Eyebrow>Rusty’s suggestion</Eyebrow>
-                  <T v="title2">You have a lot going on today.</T>
-                  <T v="callout" color={colors.inkSoft}>
+                  <Eyebrow color={colors.ink}>Rusty’s suggestion · a full day</Eyebrow>
+                  <T v="title2">{`“${skip.task.title}” can wait.`}</T>
+                  <T v="callout" color="#3B2B22">
                     {skip.reason}
                   </T>
                 </View>
               </Row>
-              <View style={{ gap: space.sm }}>
-                <Button small onPress={() => decideSkip(skip.task.id, 'later')}>
-                  Move it to later
-                </Button>
-                <Button small variant="secondary" onPress={() => decideSkip(skip.task.id, 'keep')}>
+              {/* one clear choice; the other two stay quiet */}
+              <Button small variant="dark" onPress={() => decideSkip(skip.task.id, 'later')}>
+                Move it to later
+              </Button>
+              <Row>
+                <Button small full={false} variant="light" style={{ flex: 1 }} onPress={() => decideSkip(skip.task.id, 'keep')}>
                   Keep it today
                 </Button>
-                <Button variant="tertiary" small onPress={() => decideSkip(skip.task.id, 'let_go')}>
+                <Button small full={false} variant="light" style={{ flex: 1 }} onPress={() => decideSkip(skip.task.id, 'let_go')}>
                   Let it go
                 </Button>
-              </View>
+              </Row>
             </Card>
           )}
 
           {/* ---- 🐾 Paw promises ---- */}
-          <Card style={[styles.section, { backgroundColor: '#FFF4EA' }]}>
+          <Card style={styles.section}>
             <Row gap={space.sm}>
-              <Icon name="paw" size={22} color={colors.accent} />
+              <View style={styles.pawBadge}>
+                <Icon name="paw" size={18} color={colors.ink} />
+              </View>
               <View style={{ flex: 1 }}>
                 <T v="title2" accessibilityRole="header">
                   Paw promises
@@ -197,12 +201,17 @@ export default function Todos() {
 
           {/* ---- Everyday to-dos ---- */}
           <Card style={styles.section}>
-            <View>
-              <T v="title2" accessibilityRole="header">
-                To-dos
-              </T>
-              <T v="caption">Everything else on your plate</T>
-            </View>
+            <Row gap={space.sm}>
+              <View style={[styles.pawBadge, { backgroundColor: colors.matcha }]}>
+                <Icon name="todos" size={18} color={colors.ink} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <T v="title2" accessibilityRole="header">
+                  To-dos
+                </T>
+                <T v="caption">Everything else on your plate</T>
+              </View>
+            </Row>
             {todos.length === 0 ? (
               <T v="callout" color={colors.inkSoft}>
                 Nothing here. Enjoy the quiet.
@@ -250,14 +259,19 @@ function Rows({ tasks, today, onEdit }: { tasks: Task[]; today: boolean; onEdit:
   const late = today ? tasks.filter((t) => t.dueAt && new Date(t.dueAt) < start) : [];
   const rest = tasks.filter((t) => !late.includes(t));
   return (
-    <View style={{ gap: space.sm }}>
-      {late.length > 0 && <Eyebrow color={colors.actionText}>From earlier</Eyebrow>}
-      {late.map((t) => (
-        <ListRow key={t.id} task={t} onEdit={onEdit} />
+    // plain rows with hairlines between them: the card is the box (cards in cards were heavy and squeezed the text)
+    <View>
+      {late.length > 0 && <Eyebrow color={colors.ink}>From earlier</Eyebrow>}
+      {late.map((t, i) => (
+        <ListRow key={t.id} task={t} onEdit={onEdit} plain divider={i > 0} />
       ))}
-      {late.length > 0 && rest.length > 0 && <Eyebrow color={colors.inkSoft}>Today</Eyebrow>}
-      {rest.map((t) => (
-        <ListRow key={t.id} task={t} onEdit={onEdit} />
+      {late.length > 0 && rest.length > 0 && (
+        <View style={{ marginTop: space.md }}>
+          <Eyebrow color={colors.inkSoft}>Today</Eyebrow>
+        </View>
+      )}
+      {rest.map((t, i) => (
+        <ListRow key={t.id} task={t} onEdit={onEdit} plain divider={i > 0} />
       ))}
     </View>
   );
@@ -282,10 +296,10 @@ function Week({ day, onDay, onOpen }: { day: Date; onDay: (d: Date) => Task[]; o
             style={({ pressed }) => [styles.weekRow, i > 0 && styles.weekDivider, pressed && { backgroundColor: colors.muted }]}
           >
             <View style={[styles.weekDate, isToday && { backgroundColor: colors.action }]}>
-              <T v="caption" color={isToday ? colors.white : colors.inkSoft}>
+              <T v="caption" color={isToday ? colors.ink : colors.inkSoft}>
                 {d.toLocaleDateString('en-US', { weekday: 'short' })}
               </T>
-              <T v="headline" color={isToday ? colors.white : colors.ink}>
+              <T v="headline" color={colors.ink}>
                 {d.getDate()}
               </T>
             </View>
@@ -313,10 +327,12 @@ function Week({ day, onDay, onOpen }: { day: Date; onDay: (d: Date) => Task[]; o
 }
 
 /** Hobby steps open the step page; to-dos open the to-do editor. */
-function ListRow({ task, onEdit }: { task: Task; onEdit: (t: Task) => void }) {
+function ListRow({ task, onEdit, plain, divider }: { task: Task; onEdit: (t: Task) => void; plain?: boolean; divider?: boolean }) {
   return (
     <StepRow
       task={task}
+      plain={plain}
+      divider={divider}
       showHobby
       onOpen={task.kind === 'todo' ? onEdit : undefined}
       onCompleted={(r) => {
@@ -367,7 +383,7 @@ function TodoEditor({ task, day, onClose }: { task: Task | null; day: Date | nul
       </Button>
       {task && (
         <Button
-          variant="tertiary"
+          variant="danger"
           small
           icon="trash"
           onPress={() => {
@@ -384,13 +400,14 @@ function TodoEditor({ task, day, onClose }: { task: Task | null; day: Date | nul
 
 const styles = StyleSheet.create({
   section: { gap: space.md },
-  arrow: { width: 40, height: 44, alignItems: 'center', justifyContent: 'center' },
+  pawBadge: { width: 36, height: 36, borderRadius: 18, backgroundColor: colors.action, alignItems: 'center', justifyContent: 'center' },
+  arrow: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.card, borderWidth: 1.5, borderColor: colors.outline },
   dateBtn: { flex: 1, alignItems: 'center', paddingVertical: space.xs, borderRadius: radius.input, gap: space.xs },
-  segment: { flexDirection: 'row', backgroundColor: colors.muted, borderRadius: radius.pill, padding: 3 },
+  segment: { flexDirection: 'row', backgroundColor: colors.card, borderRadius: radius.pill, padding: 3, borderWidth: 1.5, borderColor: colors.outline },
   segBtn: { paddingHorizontal: space.lg, minHeight: 36, justifyContent: 'center', borderRadius: radius.pill },
   segOn: { backgroundColor: colors.action },
   weekRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.sm, minHeight: 56 },
   weekDivider: { borderTopWidth: 1, borderTopColor: colors.border },
   weekDate: { width: 48, alignItems: 'center', paddingVertical: 2, borderRadius: 12 },
-  todoDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.notePurple, marginHorizontal: 2.5 },
+  todoDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.done, marginHorizontal: 2.5 },
 });

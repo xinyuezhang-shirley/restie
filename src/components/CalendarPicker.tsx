@@ -87,7 +87,7 @@ export function CalendarPicker({
                 style={styles.cellWrap}
               >
                 <View style={[styles.cell, isToday && styles.today, picked && styles.picked]}>
-                  <T v="label" color={picked ? colors.white : !inMonth || past ? '#CDB8A8' : colors.ink}>
+                  <T v="label" color={picked ? colors.ink : !inMonth || past ? colors.checkLine : colors.ink}>
                     {d.getDate()}
                   </T>
                 </View>
@@ -109,7 +109,7 @@ const styles = StyleSheet.create({
   weekday: { flex: 1, textAlign: 'center' },
   cellWrap: { flex: 1, alignItems: 'center', paddingVertical: 2 },
   cell: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
-  today: { borderWidth: 1.5, borderColor: colors.action },
+  today: { borderWidth: 2, borderColor: colors.ink },
   picked: { backgroundColor: colors.action },
   dot: { width: 5, height: 5, borderRadius: 3, backgroundColor: colors.actionText, marginTop: 1 },
 });

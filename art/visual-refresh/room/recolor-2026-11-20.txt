@@ -1,0 +1,25 @@
+Room recolor — 2026-11-20
+Mode: built-in image generation.
+Sources backed up in backups/pre-orange-2026-11-20/.
+Day and night generated at 941x1671; exports normalized to original 941x1672. Window view remains 979x1606 with transparent central sky.
+Pixel-exact geometry is not certified; run the planned glass/bed alignment and crossfade checks before integration. No app code or build outputs changed.
+
+DAY PROMPT
+Use case: recolor only. Edit the attached room painting. Keep the EXACT same canvas size 941x1672, composition, furniture shapes and edges, scale, curtain folds, window glass rectangle, cat bed and rug positions. Change only the colors, so the room matches an app with a cream (#FFF1E3), bright orange (#FF7A1A) and near-black (#161311) palette:
+- Curtains: sage green → soft apricot orange (#F5A15E), with light peach (#FFD9B8) folds.
+- Cat-bed cushion: sage → warm orange (#F08A3C). The woven basket stays honey wood.
+- Walls: slightly warmer and lighter cream (#FFEBD8). No grey or green cast.
+- Rug: cream with a thin orange border stripe.
+- Wood (floor, desk, door, frames): keep the warm honey brown, slightly richer.
+- Lamp shade: cream. Clock: keep.
+Keep the delicate watercolor texture and fine brown outlines. Keep the window glass flat pale neutral blue with nothing in it. Flat diffuse daylight: no sun patches, light shafts or glow. No green anywhere in the room. No new objects, no text. Critical production registration: recolor existing pixels, do not redraw, shift, crop, rescale or reshape any furniture, the glass opening, bed rim or rug.
+
+NIGHT PROMPT
+Use case: lighting. Edit the attached room to night. EXACT same canvas 941x1672, composition, furniture edges and colors of objects. Change only the lighting:
+- Turn the far-right desk lamp ON, with soft warm ivory light on the desk, the lower corkboard and the nearby floor, fading gradually.
+- Elsewhere, shadows in a deep warm plum-navy (#3A3550 to #4A3F55), not slate blue or grey.
+The orange curtains and cushion should still read as orange, just dimmer. Cozy and clearly readable, not black. No light beams, no strong orange wash. Window pane flat navy, empty. No new objects, no text. Preserve every existing edge coordinate including glass opening, curtain folds, bed rim and rug orange stripe. Do not redraw or shift anything; lighting-only change for exact crossfade registration.
+
+WINDOW PROMPT
+Same layer, same shapes and transparency. Recolor the sage leaves and hills to warmer olive and golden greens (#A9B46A, #C9B860), so they sit with the orange room. Everything else identical; the sky stays fully transparent. Exact same 979x1606 canvas. Keep all leaves, branch positions, hill silhouettes, watercolor texture and fine outlines unchanged. Recolor only; no new shapes, scenery, sky, shadows or opaque background. Preserve alpha transparency.
+
