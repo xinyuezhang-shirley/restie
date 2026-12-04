@@ -55,12 +55,19 @@ async function uploadPendingPhotos(userId: string) {
         .from('keepsakes')
         .upload(path, body, { contentType: 'image/jpeg', upsert: true });
       if (error) throw error;
-      useStore.setState((s) => ({
-        keepsakes: { ...s.keepsakes, [id]: { ...s.keepsakes[id], photoPath: path, updatedAt: new Date().toISOString() } },
-        outbox: [...s.outbox, { table: 'keepsakes', id }],
-      }));
+      useStore.setState((s) => {
+        // web: the uploaded photo loads from the cloud now, so its copy leaves localStorage
+        const photoCache = Platform.OS === 'web' ? Object.fromEntries(Object.entries(s.photoCache).filter(([key]) => key !== id)) : s.photoCache;
+        return {
+          photoCache,
+          keepsakes: { ...s.keepsakes, [id]: { ...s.keepsakes[id], photoPath: path, updatedAt: new Date().toISOString() } },
+          outbox: [...s.outbox, { table: 'keepsakes', id }],
+        };
+      });
     } catch (e) {
       console.warn('[restie] photo upload failed', e);
+      // a blob: link from before a reload is gone for good: stop retrying it
+      if (uri.startsWith('blob:')) useStore.setState((s) => ({ photoCache: Object.fromEntries(Object.entries(s.photoCache).filter(([key]) => key !== id)) }));
     }
   }
 }
@@ -80,7 +87,14 @@ export async function flush() {
       return;
     }
     const byTable = new Map<string, string[]>();
-    for (const o of batch) byTable.set(o.table, [...(byTable.get(o.table) ?? []), o.id]);
+    // each row once: the same row twice in one upsert is rejected by Postgres
+    // ("ON CONFLICT DO UPDATE command cannot affect row a second time"), which
+    // stopped every sync after a keepsake was saved and then pinned
+    for (const o of batch) {
+      const ids = byTable.get(o.table) ?? [];
+      if (!ids.includes(o.id)) ids.push(o.id);
+      byTable.set(o.table, ids);
+    }
 
     for (const [table, ids] of byTable) {
       if (table === 'profiles') {

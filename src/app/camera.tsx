@@ -8,6 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button, IconButton, RustyAvatar, T, tap } from '@/components/ui';
 import { colors, space } from '@/theme/tokens';
+import { preparePhoto, stashPhoto } from '@/lib/photo';
 
 export default function Camera() {
   const params = useLocalSearchParams<{ taskId?: string; hobbyId?: string }>();
@@ -18,8 +19,11 @@ export default function Camera() {
   const [busy, setBusy] = useState(false);
   const cam = useRef<CameraView>(null);
 
-  const next = (uri: string) =>
-    router.replace({ pathname: '/keepsake/new', params: { uri, taskId: params.taskId ?? '', hobbyId: params.hobbyId ?? '' } });
+  // the photo goes over in memory (in the URL, a web photo's megabytes crashed the site), shrunk on the web
+  const next = async (uri: string) => {
+    stashPhoto(await preparePhoto(uri));
+    router.replace({ pathname: '/keepsake/new', params: { photo: '1', taskId: params.taskId ?? '', hobbyId: params.hobbyId ?? '' } });
+  };
 
   const shoot = async () => {
     if (!cam.current || !ready || busy) return;
@@ -27,7 +31,7 @@ export default function Camera() {
     setBusy(true);
     try {
       const photo = await cam.current.takePictureAsync({ quality: 0.7 });
-      if (photo?.uri) next(photo.uri);
+      if (photo?.uri) await next(photo.uri);
     } finally {
       setBusy(false);
     }
@@ -35,7 +39,7 @@ export default function Camera() {
 
   const library = async () => {
     const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.7, allowsEditing: true, aspect: [4, 5] });
-    if (!res.canceled && res.assets[0]) next(res.assets[0].uri);
+    if (!res.canceled && res.assets[0]) await next(res.assets[0].uri);
   };
 
   if (!permission) return <View style={{ flex: 1, backgroundColor: colors.cameraBg }} />;
