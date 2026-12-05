@@ -65,16 +65,32 @@ export const FLOOR = { x0: 0.12, x1: 0.88, y0: 0.565, y1: 0.8 } as const;
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 const depth = (y: number) => clamp(0.85 + ((y - 0.569) / (0.748 - 0.569)) * 0.15, 0.82, 1.05);
 
+/**
+ * How far forward you can see the floor (room fraction). On a short phone
+ * screen the Up next card covers the front of the floor, so Home tells the
+ * room where its top edge is and Rusty walks (and sits on the rug) behind it,
+ * where you can see him.
+ */
+let floorBottom: number = FLOOR.y1;
+export function setFloorBottom(y: number) {
+  floorBottom = clamp(y, FLOOR.y0 + 0.03, FLOOR.y1);
+}
+
 /** The floor point nearest to (x, y): taps on the wall send him to the back of the floor. */
 export function freePlace(x: number, y: number): Where {
   if (!Number.isFinite(x) || !Number.isFinite(y)) return 'rug';
-  return `@${clamp(x, FLOOR.x0, FLOOR.x1).toFixed(3)},${clamp(y, FLOOR.y0, FLOOR.y1).toFixed(3)}` as Where;
+  return `@${clamp(x, FLOOR.x0, FLOOR.x1).toFixed(3)},${clamp(y, FLOOR.y0, floorBottom).toFixed(3)}` as Where;
 }
 
 export function spotAt(p: Where): { x: number; y: number; s: number } {
-  if (!(p as string).startsWith('@')) return SPOTS[p as SpotKey];
+  if (!(p as string).startsWith('@')) {
+    const at = SPOTS[p as SpotKey];
+    // the rug's middle can be under the card: he sits on its back edge instead
+    return p === 'rug' && at.y > floorBottom ? { x: at.x, y: floorBottom, s: depth(floorBottom) } : at;
+  }
   const [x, y] = (p as string).slice(1).split(',').map(Number);
-  return { x, y, s: depth(y) };
+  const yy = Math.min(y, floorBottom);
+  return { x, y: yy, s: depth(yy) };
 }
 
 type Reaction = 'celebrate' | 'wave';

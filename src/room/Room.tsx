@@ -26,7 +26,7 @@ import type { HobbyIcon, Keepsake } from '@/data/types';
 import { freePlace, spotAt, type Brain } from '@/rusty/brain';
 import { lines, objectLine, pick } from '@/rusty/personality';
 import { PUPPET_HEAD } from '@/rusty/sprites';
-import { FOOT_Y, RustyActor } from '@/rusty/RustyActor';
+import { FOOT_X, FOOT_Y, RustyActor } from '@/rusty/RustyActor';
 import { type RustyPuppetHandle } from '@/rusty/RustyPuppet';
 import { colors, fonts, shadows, space } from '@/theme/tokens';
 import { remeasureTarget, tutorialEvent, useTutorialTarget } from '@/tutorial/tutorial';
@@ -47,6 +47,8 @@ const box = (k: number, x: number, y: number, w: number, h: number) => ({
 
 interface Props {
   width: number;
+  /** px of the wall's top slid out of view (short phone screens) */
+  top?: number;
   brain: Brain;
   hobbyCount: number;
   stepCount: number;
@@ -126,7 +128,8 @@ export function Room(p: Props) {
   }, [nudge]);
 
   return (
-    <View ref={roomRef} style={{ width: p.width, height, overflow: 'hidden' }} accessibilityLabel="Rusty's room">
+    // `top`: how much of the wall's top is slid out of view (short phone screens)
+    <View ref={roomRef} style={{ width: p.width, height, overflow: 'hidden', marginTop: -(p.top ?? 0) }} accessibilityLabel="Rusty's room">
       {/* outside, seen through the cut-out window glass */}
       <WindowView phase={phase} condition={condition} k={k} />
       {/* the room by day, and lamp-lit by night (fades in at dusk) */}
@@ -213,7 +216,7 @@ export function Room(p: Props) {
       ))}
 
       {/* what he's up to, quietly, in the empty wall above everything */}
-      <Subtitle text={p.brain.doing} k={k} />
+      <Subtitle text={p.brain.doing} k={k} top={p.top ?? 0} />
 
       {/* ---- the things on the wall you can tap ---- */}
       <Hotspot
@@ -353,13 +356,15 @@ export function Room(p: Props) {
         {condition === 'storm' && <StormFlash k={k} whole />}
       </View>
 
-      {p.brain.line && <SpeechBubble text={p.brain.line} fx={fx} fy={fy} sc={sc} headY={headY} size={puppetSize} maxW={p.width * 0.72} roomW={p.width} />}
+      {p.brain.line && (
+        <SpeechBubble text={p.brain.line} fx={fx} fy={fy} sc={sc} headX={headX} headY={headY} size={puppetSize} maxW={p.width * 0.72} roomW={p.width} topLimit={p.top ?? 0} />
+      )}
     </View>
   );
 }
 
 /** A quiet line of narration (Mycoto-style), crossfading when it changes. */
-function Subtitle({ text, k }: { text: string; k: number }) {
+function Subtitle({ text, k, top = 0 }: { text: string; k: number; top?: number }) {
   const [shown, setShown] = useState(text);
   const o = useSharedValue(1);
   useEffect(() => {
@@ -373,7 +378,7 @@ function Subtitle({ text, k }: { text: string; k: number }) {
   }, [text, shown, o]);
   const style = useAnimatedStyle(() => ({ opacity: o.value }));
   return (
-    <Animated.View pointerEvents="none" accessibilityLiveRegion="polite" style={[box(k, 40, BOARD.y / 2 - 55, IMG.w - 80, 110), styles.subtitleWrap, style]}>
+    <Animated.View pointerEvents="none" accessibilityLiveRegion="polite" style={[box(k, 40, (top / k + BOARD.y) / 2 - 55, IMG.w - 80, 110), styles.subtitleWrap, style]}>
       {/* on a soft pill so it reads on the dark night wall too */}
       <View style={styles.subtitlePill}>
         <Text style={styles.subtitle} numberOfLines={2}>
@@ -637,36 +642,52 @@ function SpeechBubble({
   fx,
   fy,
   sc,
+  headX,
   headY,
   size,
   maxW,
   roomW,
+  topLimit,
 }: {
   text: string;
   fx: SharedValue<number>;
   fy: SharedValue<number>;
   sc: SharedValue<number>;
+  headX: SharedValue<number>;
   headY: SharedValue<number>;
   size: number;
   maxW: number;
   roomW: number;
+  topLimit: number;
 }) {
+  // its own size, measured: a short line makes a small bubble that sits right
+  // on his head (a fixed 64px lift left one-liners floating far above him)
+  const bw = useSharedValue(maxW);
+  const bh = useSharedValue(44);
   const bubble = useAnimatedStyle(() => {
-    const left = Math.max(10, Math.min(roomW - maxW - 10, fx.value - maxW / 2));
-    // just above his head, wherever it is (standing to paint, curled up asleep…)
-    const head = fy.value + (headY.value - FOOT_Y) * size * sc.value;
-    return { left, top: Math.max(8, head - size * sc.value * 0.12 - 64) };
+    const s = size * sc.value;
+    // the top-center of his head, wherever it is (walking, painting, curled up asleep…)
+    const hx = fx.value + (headX.value - FOOT_X) * s;
+    const head = fy.value + (headY.value - FOOT_Y) * s;
+    const left = Math.max(10, Math.min(roomW - bw.value - 10, hx - bw.value / 2));
+    return { left, top: Math.max(topLimit + 8, head - bh.value - 12) };
   });
   const tail = useAnimatedStyle(() => {
-    const left = Math.max(10, Math.min(roomW - maxW - 10, fx.value - maxW / 2));
-    return { left: Math.max(16, Math.min(maxW - 30, fx.value - left - 8)) };
+    const s = size * sc.value;
+    const hx = fx.value + (headX.value - FOOT_X) * s;
+    const left = Math.max(10, Math.min(roomW - bw.value - 10, hx - bw.value / 2));
+    return { left: Math.max(14, Math.min(bw.value - 28, hx - left - 7)) };
   });
   return (
     <Animated.View
       pointerEvents="none"
       accessibilityLiveRegion="polite"
       accessibilityLabel={`Rusty says: ${text}`}
-      style={[styles.bubble, { width: maxW, zIndex: 25 }, bubble]}
+      onLayout={(e) => {
+        bw.value = e.nativeEvent.layout.width;
+        bh.value = e.nativeEvent.layout.height;
+      }}
+      style={[styles.bubble, { maxWidth: maxW, zIndex: 25 }, bubble]}
     >
       <Text style={styles.bubbleText}>{text}</Text>
       <Animated.View style={[styles.bubbleTail, tail]} />

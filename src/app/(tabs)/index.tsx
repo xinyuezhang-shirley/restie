@@ -9,14 +9,18 @@ import { Button, IconButton, Row, T, tap } from '@/components/ui';
 import { checkinOf, hobbiesOf, keepsakesOf, openTasks, roomHomesOf, wallOf, rustyHasNews, upNextOf, type UpNext } from '@/data/selectors';
 import { useDerived, useStore } from '@/data/store';
 import { greeting, whenLabel } from '@/lib/time';
+import { BOARD, FRAMES, IMG } from '@/room/layout';
 import { Room } from '@/room/Room';
-import { useDailyRusty, useRustyBrain } from '@/rusty/brain';
+import { FLOOR, setFloorBottom, useDailyRusty, useRustyBrain } from '@/rusty/brain';
 import { useMilestoneCards, useRustyJournal } from '@/rusty/journal';
 import { setRustyNow } from '@/rusty/now';
 import { colors, fonts, radius, shadows, space } from '@/theme/tokens';
 import { setTutorialHomeVisible, useAutoStartTutorial, useTutorial, useTutorialTarget } from '@/tutorial/tutorial';
 import { unreadOf, useBanner } from '@/lib/reminders';
 
+
+/** The full Up next card's height (two rows), measured. */
+const FULL_CARD = 204;
 
 export default function Home() {
   const insets = useSafeAreaInsets();
@@ -72,13 +76,35 @@ export default function Home() {
   const { ref: logRef, onLayout: onLogLayout } = useTutorialTarget('log');
   const { ref: weekRef, onLayout: onWeekLayout } = useTutorialTarget('week');
 
+  // Short phone screens: the room is sized to the width, so the Up next card
+  // used to sit on Rusty's whole floor (in a phone browser he vanished behind
+  // it). There, Up next folds into one line (tap to open it), the header drops
+  // its second line, the room slides up a little (only bare wall goes), and
+  // Rusty keeps to the floor you can see.
+  const [areaH, setAreaH] = useState(0);
+  const [restH, setRestH] = useState(0);
+  const [upOpen, setUpOpen] = useState(false);
+  const k = roomW / IMG.w;
+  const roomH = IMG.h * k;
+  const floorFront = FLOOR.y1 * roomH;
+  // keep the frames and the narration above them in view
+  const maxShift = Math.max(0, Math.min(FRAMES[0].y, BOARD.y) * k - 46);
+  const compact = areaH > 0 && areaH - FULL_CARD - space.md + maxShift < floorFront - 40;
+  const folded = compact && !upOpen && !touring;
+  const cardTop = areaH - (restH || FULL_CARD) - space.md;
+  const shift = areaH > 0 ? Math.round(Math.max(0, Math.min(maxShift, floorFront - cardTop))) : 0;
+  useEffect(() => {
+    if (areaH > 0) setFloorBottom((shift + cardTop - 6) / roomH);
+    return () => setFloorBottom(1);
+  }, [areaH, shift, cardTop, roomH]);
+
   return (
     <View style={{ flex: 1, backgroundColor: colors.paper }}>
       <View style={{ paddingTop: insets.top }}>
         {/* iOS-style header: the date above a large greeting that gets the whole
             line, two controls beside it (Rusty's notes, and a menu behind your
             initial), and today's line underneath at full width. */}
-        <View style={styles.header}>
+        <View style={[styles.header, compact && { paddingTop: space.md }]}>
           <T v="eyebrow">{new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }).toUpperCase()}</T>
           <Row gap={space.xs}>
             {/* the greeting wraps rather than ever cutting off a name */}
@@ -115,15 +141,19 @@ export default function Home() {
               )}
             </Pressable>
           </Row>
-          <T v="caption" numberOfLines={2}>
-            {today ? `Today: ${today.title}` : 'Nothing promised for today. That’s okay.'}
-          </T>
+          {/* on a short screen this line is the folded Up next's job */}
+          {!compact && (
+            <T v="caption" numberOfLines={2}>
+              {today ? `Today: ${today.title}` : 'Nothing promised for today. That’s okay.'}
+            </T>
+          )}
         </View>
       </View>
 
-      <View style={{ flex: 1, overflow: 'hidden', alignItems: 'center' }}>
+      <View style={{ flex: 1, overflow: 'hidden', alignItems: 'center' }} onLayout={(e) => setAreaH(e.nativeEvent.layout.height)}>
         <Room
           width={roomW}
+          top={shift}
           brain={brain}
           hobbyCount={hobbies.length}
           stepCount={stepCount}
@@ -148,10 +178,68 @@ export default function Home() {
         {/* Up next — the go-to place for what's most immediate: anything
             late or due today (promises and to-dos), the rest of the week,
             then each hobby's next step. Two rows here, the rest in To-dos. */}
-        <View ref={weekRef} onLayout={onWeekLayout} style={styles.week}>
+        <View
+          ref={weekRef}
+          onLayout={(e) => {
+            onWeekLayout();
+            if (!upOpen) setRestH(e.nativeEvent.layout.height);
+          }}
+          style={[styles.week, folded && { paddingBottom: space.md, paddingTop: space.md }]}
+        >
+          {folded ? (
+            // one line: what's first, how many, and Log a step; tap to open the list
+            <Row style={{ justifyContent: 'space-between' }}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`Up next${upNext.length ? `, ${upNext.length}: ${upNext[0].task.title}` : ''}. Show the list`}
+                onPress={() => {
+                  tap();
+                  setUpOpen(true);
+                }}
+                hitSlop={8}
+                style={({ pressed }) => [{ flex: 1, gap: 2 }, pressed && { opacity: 0.6 }]}
+              >
+                <Row gap={4}>
+                  <T v="eyebrow" color={colors.ink}>
+                    {upNext.length ? `UP NEXT · ${upNext.length}` : 'UP NEXT'}
+                  </T>
+                  <Icon name="up" size={16} color={colors.ink} />
+                </Row>
+                <T v="headline" numberOfLines={1}>
+                  {upNext[0]?.task.title ?? (hobbies.length ? 'Nothing up next. Rest counts too.' : 'No hobbies yet')}
+                </T>
+              </Pressable>
+              <Pressable
+                ref={logRef}
+                onLayout={onLogLayout}
+                accessibilityRole="button"
+                accessibilityLabel="Log a step"
+                onPress={() => {
+                  tap('medium');
+                  router.push('/log');
+                }}
+                style={({ pressed }) => [styles.log, pressed && { backgroundColor: colors.actionPressed }]}
+              >
+                <Icon name="pencil" size={18} color={colors.ink} />
+                <T v="headline" color={colors.ink} style={{ fontFamily: fonts.bodyExtra }}>
+                  Log a step
+                </T>
+              </Pressable>
+            </Row>
+          ) : (
+          <>
           <Row style={{ justifyContent: 'space-between' }}>
             <View style={{ gap: space.xs }}>
-              <T v="title2">Up next</T>
+              {compact ? (
+                <Pressable accessibilityRole="button" accessibilityLabel="Fold Up next" onPress={() => setUpOpen(false)} hitSlop={8}>
+                  <Row gap={4}>
+                    <T v="title2">Up next</T>
+                    <Icon name="down" size={18} color={colors.ink} />
+                  </Row>
+                </Pressable>
+              ) : (
+                <T v="title2">Up next</T>
+              )}
               {/* nothing up next: no links here, the one action is below (no duplicate "+ Promise") */}
               {upNext.length > 0 && (
                 <Row gap={space.md}>
@@ -204,6 +292,8 @@ export default function Home() {
               upNext.slice(0, 2).map((u, i) => <UpNextRow key={u.task.id} item={u} first={i === 0} />)
             )}
           </View>
+          </>
+          )}
         </View>
       </View>
       {menu && <HomeMenu top={insets.top + 64} onClose={() => setMenu(false)} />}

@@ -5,13 +5,15 @@
  *   Reminders   a paw promise reaches its time (a promise with no time: your
  *               usual hobby hour that day, else 6pm)
  *   News        every step of a milestone is done (is it done?) · Rusty drew
- *               something for you · he brought a souvenir back from his walk ·
- *               he finished his own project of the day
+ *               something for you · he brought a souvenir back from his walk
+ *
+ * (His finished project of the day used to be news too: tapping it only
+ * showed him talking. It lives in the room's narration and his chat now.)
  *
  * They're derived from your data (nothing extra to sync), plus what you've
  * seen or snoozed (profile.mind.inbox). Where they show up:
- *   - a banner at the top of the app when one comes due while it's open
- *     (Start / Later / Done for reminders, Open for news)
+ *   - a banner at the top of the app, only for what you'd act on right now
+ *     (`interrupt`): a promise whose time came, a milestone that may be done
  *   - the bell on Home: everything from the last few days, unread dot
  *   - a system notification: on a phone, promises are scheduled with
  *     expo-notifications (src/lib/notifications.ts); in a browser tab
@@ -19,6 +21,7 @@
  * Same values as the rest of Restie: at most one reminder per promise, never
  * between 10pm and 8am for system notifications, nothing guilt-y.
  */
+import { router } from 'expo-router';
 import { useEffect } from 'react';
 import { AppState, Platform } from 'react-native';
 import { create } from 'zustand';
@@ -26,7 +29,6 @@ import { create } from 'zustand';
 import { milestoneCount } from '@/data/selectors';
 import { alive, patchMind, useStore, type RestieState } from '@/data/store';
 import { preferredHour } from '@/rusty/knows';
-import { projectToday } from '@/rusty/project';
 
 export interface Reminder {
   id: string;
@@ -39,6 +41,8 @@ export interface Reminder {
   url: string;
   taskId?: string;
   emoji: string;
+  /** worth a banner / browser notification (something to do now); else bell only */
+  interrupt: boolean;
 }
 
 const DAY = 86_400_000;
@@ -73,6 +77,7 @@ export function remindersOf(s: RestieState, now = Date.now()): Reminder[] {
       url: '/hobbies',
       taskId: t.id,
       emoji: '🐾',
+      interrupt: true,
     });
   }
 
@@ -83,29 +88,20 @@ export function remindersOf(s: RestieState, now = Date.now()): Reminder[] {
     if (!c.total || c.done < c.total) continue;
     const last = Math.max(...alive(s.tasks).filter((t) => t.milestoneId === m.id && t.doneAt).map((t) => new Date(t.doneAt!).getTime()));
     if (!within(last)) continue;
-    out.push({ id: `m:${m.id}`, kind: 'news', at: last, title: `Every step of “${m.title}” is done`, body: 'Is the milestone done, or does it need another step?', url: `/hobby/${m.hobbyId}`, emoji: '🏁' });
+    out.push({ id: `m:${m.id}`, kind: 'news', at: last, title: `Every step of “${m.title}” is done`, body: 'Is the milestone done, or does it need another step?', url: `/hobby/${m.hobbyId}`, emoji: '🏁', interrupt: true });
   }
 
   for (const o of s.profile.mind.artOffers ?? []) {
     const at = new Date(o.at).getTime();
     if (!within(at)) continue;
-    out.push({ id: `a:${o.id}`, kind: 'news', at, title: 'Rusty drew something for you', body: `${o.object}. Want to keep it?`, url: o.kind === 'hobby' ? `/hobby/${o.targetId}` : `/keepsake/${o.targetId}`, emoji: '🎨' });
+    out.push({ id: `a:${o.id}`, kind: 'news', at, title: 'Rusty drew something for you', body: `${o.object}. Want to keep it?`, url: o.kind === 'hobby' ? `/hobby/${o.targetId}` : `/keepsake/${o.targetId}`, emoji: '🎨', interrupt: false });
   }
 
   for (const k of alive(s.keepsakes)) {
     if (k.kind !== 'rusty' || k.sticker === 'rusty-diary' || k.sticker === 'rusty-card') continue;
     const at = new Date(k.createdAt).getTime();
     if (!within(at)) continue;
-    out.push({ id: `k:${k.id}`, kind: 'news', at, title: 'Rusty brought you something', body: k.caption, url: `/keepsake/${k.id}`, emoji: '🍂' });
-  }
-
-  // his own project, finished in the evening (today's and yesterday's)
-  for (const back of [0, 1]) {
-    const d = new Date(now - back * DAY);
-    d.setHours(17, 30, 0, 0);
-    if (!within(d.getTime())) continue;
-    const p = projectToday(alive(s.hobbies).map((h) => h.icon), d);
-    out.push({ id: `j:${d.toDateString()}`, kind: 'news', at: d.getTime(), title: `Rusty finished ${p.project.name}`, body: p.project.says[2], url: '/', emoji: '😺' });
+    out.push({ id: `k:${k.id}`, kind: 'news', at, title: 'Rusty brought you something', body: k.caption, url: `/keepsake/${k.id}`, emoji: '🍂', interrupt: false });
   }
 
   return out.sort((a, b) => b.at - a.at);
@@ -161,8 +157,11 @@ function notifyBrowser(r: Reminder) {
   try {
     const n = new window.Notification(`${r.emoji} ${r.title}`, { body: r.body, tag: r.id, icon: '/favicon.ico' });
     n.onclick = () => {
+      // bring the tab forward AND go where the note points
       window.focus();
       n.close();
+      markSeen(r.id);
+      router.push(r.url as never);
     };
   } catch {
     // some browsers only allow notifications from a service worker
@@ -183,7 +182,8 @@ export function useReminderLoop(enabled: boolean, busy?: () => boolean) {
     const check = () => {
       const s = useStore.getState();
       if (!s.profile.onboardedAt) return;
-      const fresh = unreadOf(s).filter((r) => !useBanner.getState().shown.includes(r.id));
+      // only what's worth interrupting for; the rest waits quietly under the bell
+      const fresh = unreadOf(s).filter((r) => r.interrupt && !useBanner.getState().shown.includes(r.id));
       if (!fresh.length) return;
       const hidden = Platform.OS === 'web' && typeof document !== 'undefined' && document.visibilityState === 'hidden';
       if (hidden) {
